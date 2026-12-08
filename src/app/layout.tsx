@@ -58,7 +58,8 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     creator: "@skillsair",
   },
-  robots: { index: true, follow: true },
+  // Staging (NEXT_PUBLIC_APP_ENV=staging) tells search engines not to index or follow anything.
+  robots: process.env.NEXT_PUBLIC_APP_ENV === "staging" ? { index: false, follow: false } : { index: true, follow: true },
   // Installed on an iPhone home screen: full screen, with the app's name under the icon.
   appleWebApp: { capable: true, title: "SkillsAir", statusBarStyle: "default" },
 };

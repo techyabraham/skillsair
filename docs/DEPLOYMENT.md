@@ -94,6 +94,7 @@ A separate Coolify application from the same repository and branch, built with `
 | `NEXT_PUBLIC_GA_ID` | **Build** | Optional. Leave empty until supplied; nothing loads while empty. |
 | `NEXT_PUBLIC_META_PIXEL_ID` | **Build** | Optional, as above |
 | `NEXT_PUBLIC_FEATURE_LAPTOP_SUPPORT` | **Build** | `true` (set `false` to hide laptop-support copy) |
+| `NEXT_PUBLIC_APP_ENV` | **Build** | `production` (staging: `staging`, which blocks search engines) |
 
 `NEXT_PUBLIC_*` values are baked into the browser bundle when the image is built. In Coolify, tick **"Build Variable"** for them, then redeploy whenever they change. The Dockerfile passes them as build arguments.
 

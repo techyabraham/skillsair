@@ -88,6 +88,8 @@ export interface Subscription {
   graceEndsAt?: string;
   /** card = Paystack renews it; manual = bank transfer or OPay, paid month by month. */
   billing?: "card" | "manual";
+  /** Set only while the programme has not opened yet (the learner chose a later start). They can open it earlier. */
+  startsAt?: string;
 }
 
 export interface CartItem {

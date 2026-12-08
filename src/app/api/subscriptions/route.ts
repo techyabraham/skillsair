@@ -3,7 +3,7 @@ import { backendFetch, backendPayload } from "@/lib/backend-api";
 import type { Subscription } from "@/types/order";
 
 interface BackendSubscription {
-  id: number; status?: string; currentPeriodStart?: string; currentPeriodEnd?: string; lastFailedAt?: string | null; graceEndsAt?: string | null; billing?: string | null;
+  id: number; status?: string; currentPeriodStart?: string; currentPeriodEnd?: string; lastFailedAt?: string | null; graceEndsAt?: string | null; billing?: string | null; startsAt?: string | null;
   user?: number | { id?: number }; plan?: number | { id?: number; name?: string; price?: number; interval?: string };
   course?: number | { id?: number; title?: string };
 }
@@ -45,6 +45,8 @@ export async function GET(req: NextRequest) {
       paymentMethodTitle: manual ? "Bank transfer or OPay" : "Paystack",
       billing: manual ? "manual" : "card",
       ...((status === "past_due" || manual) && graceEndsAt ? { graceEndsAt } : {}),
+      // Only while the programme has not opened yet; after that there is nothing to start.
+      ...(item.startsAt && Date.parse(item.startsAt) > Date.now() ? { startsAt: item.startsAt } : {}),
     };
   });
   return NextResponse.json(subscriptions);

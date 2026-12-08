@@ -164,6 +164,14 @@ export const wooApi = {
     return res.json() as Promise<Subscription[]>;
   },
 
+  /** Opens a programme the learner chose to start later, today. Safe to repeat. */
+  async startSubscriptionNow(subscriptionId: number): Promise<void> {
+    await apiFetch("/api/subscriptions/start-now", {
+      method: "POST",
+      body: JSON.stringify({ subscriptionId }),
+    });
+  },
+
   async cancelSubscription(subscriptionId: number): Promise<void> {
     await apiFetch("/api/subscriptions/cancel", {
       method: "POST",

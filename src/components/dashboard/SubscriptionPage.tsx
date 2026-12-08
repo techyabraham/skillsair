@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDate, formatPrice } from "@/lib/utils";
 import type { Subscription } from "@/types/order";
+import { useStartNow } from "@/components/dashboard/StartNowBanner";
 
 /** Month-by-month (transfer/OPay) plans: the paid month has ended (the learner is in the grace days). */
 const monthEnded = (subscription: Subscription) => Boolean(subscription.nextPaymentDate) && Date.parse(subscription.nextPaymentDate) <= Date.now();
@@ -28,6 +29,7 @@ export function SubscriptionPage() {
     { revalidateOnFocus: false },
   );
 
+  const { start: startNow, startingId } = useStartNow();
   const [cardUnavailable, setCardUnavailable] = useState(false);
   useEffect(() => {
     setCardUnavailable(new URLSearchParams(window.location.search).get("card") === "unavailable");
@@ -91,7 +93,7 @@ export function SubscriptionPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4 mt-5 pt-5 border-t border-white/20">
                   <div>
-                    <p className="text-white/40 text-xs">Started</p>
+                    <p className="text-white/40 text-xs">{subscription.startsAt ? "Opens" : "Started"}</p>
                     <p className="text-sm font-medium mt-0.5">{formatDate(subscription.startDate)}</p>
                   </div>
                   <div>
@@ -99,6 +101,21 @@ export function SubscriptionPage() {
                     <p className="text-sm font-medium mt-0.5">{formatDate(subscription.nextPaymentDate)}</p>
                   </div>
                 </div>
+                {subscription.status === "active" && subscription.startsAt && (
+                  <div className="mt-5 rounded-xl bg-white/10 p-4">
+                    <p className="text-sm">Your programme opens on {formatDate(subscription.startsAt)}. Want to begin sooner? You can start today.</p>
+                    <Button
+                      variant="accent"
+                      size="md"
+                      loading={startingId === subscription.id}
+                      disabled={startingId !== null}
+                      onClick={() => startNow(subscription)}
+                      className="mt-3"
+                    >
+                      Start my programme now
+                    </Button>
+                  </div>
+                )}
                 {subscription.billing === "manual" && subscription.status === "active" && dueSoon(subscription) && (
                   <div className="mt-5 rounded-xl bg-white/10 p-4">
                     <p className="text-sm">

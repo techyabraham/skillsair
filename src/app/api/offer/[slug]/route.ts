@@ -13,7 +13,10 @@ import type { Offer } from "@/lib/offer";
 export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const leadToken = req.cookies.get(LEAD_COOKIE)?.value;
   const signedIn = Boolean(req.cookies.get("sa_backend_access")?.value);
-  const upstream = await backendFetch(req, `offers/${encodeURIComponent(params.slug)}`, {
+  // A coupon code (?coupon=CODE) is passed straight to the backend, which checks it and decides the price.
+  const coupon = req.nextUrl.searchParams.get("coupon")?.trim().slice(0, 64);
+  const query = coupon ? `?coupon=${encodeURIComponent(coupon)}` : "";
+  const upstream = await backendFetch(req, `offers/${encodeURIComponent(params.slug)}${query}`, {
     headers: leadToken && !signedIn ? { Authorization: `Bearer ${leadToken}` } : {},
   }).catch(() => null);
   if (!upstream) return NextResponse.json({ message: "Offers are temporarily unavailable." }, { status: 502 });

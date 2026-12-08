@@ -1,3 +1,29 @@
+/** Price + VAT + Paystack fee = what the learner pays, as worked out by the backend. */
+export interface PriceBreakdown {
+  price: number;
+  vat: number;
+  vatRate: number;
+  fee: number;
+  total: number;
+}
+
+/** Whether a coupon code applied to this offer, and if not, why. */
+export interface OfferCoupon {
+  code: string;
+  applied: boolean;
+  message: string | null;
+  /** Places left right now, when the code is valid. */
+  remaining: number | null;
+  endsAt: string | null;
+}
+
+/** When a learner can start: "now", or a dated cohort start such as "2027-02". */
+export interface StartOption {
+  id: string;
+  label: string;
+  startsAt: string | null;
+}
+
 /** The personal offer returned by the backend `GET /api/offers/:courseSlug`. */
 export interface Offer {
   courseId: number;
@@ -12,11 +38,21 @@ export interface Offer {
   /** "monthly" while the scholarship is open and its plan is set up; otherwise "once". */
   billing: "monthly" | "once";
   scholarshipPlanId: number | null;
+  /** Which scholarship price this is: "legacy" ₦2,000 (a locked rate), "current" ₦3,000, or the "coupon" ₦2,500. */
+  tier?: "legacy" | "current" | "coupon" | null;
+  /** What they pay each month on the scholarship plan, with VAT and the Paystack fee shown separately. */
+  monthlyCharge?: PriceBreakdown | null;
+  /** The standard one-off fee with VAT and the Paystack fee. */
+  standardCharge?: PriceBreakdown;
+  standardMonthlyCharge?: PriceBreakdown | null;
+  coupon?: OfferCoupon | null;
+  startOptions?: StartOption[];
   standardPlanId: number | null;
   windowOpen: boolean;
   closesAt: string | null;
   /**
-   * The learner keeps ₦2,000 a month whether or not a window is open: restarting a programme
+   * The learner keeps the monthly rate they joined on (₦2,000 for anyone who joined before the
+   * year-end cohort) whether or not a window is open: restarting a programme
    * they started on the scholarship (no deadline), or a new programme within 3 days of
    * finishing one ("next_programme", until priceLockEndsAt). Optional until the backend sends it.
    */

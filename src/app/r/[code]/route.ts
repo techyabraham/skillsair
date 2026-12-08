@@ -10,8 +10,11 @@ import { siteUrl } from "@/lib/site-origin";
 export async function GET(req: NextRequest, { params }: { params: { code: string } }) {
   const result = await resumeLead(req, params.code);
   if (!result) return NextResponse.redirect(siteUrl("/apply", req));
+  // A coupon in the link (?coupon=CODE) is passed on to the offer page, which asks the backend whether it applies.
+  const coupon = req.nextUrl.searchParams.get("coupon")?.trim() ?? "";
+  const couponQuery = /^[A-Za-z0-9_-]{4,32}$/.test(coupon) ? `&coupon=${encodeURIComponent(coupon)}` : "";
   const destination = result.programme
-    ? `/apply/offer?programme=${encodeURIComponent(result.programme)}`
+    ? `/apply/offer?programme=${encodeURIComponent(result.programme)}${couponQuery}`
     : "/apply";
   const response = NextResponse.redirect(siteUrl(destination, req));
   response.cookies.set(LEAD_COOKIE, result.leadToken, leadCookieOptions(process.env.NODE_ENV === "production"));

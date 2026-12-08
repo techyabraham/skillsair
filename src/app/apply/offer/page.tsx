@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { fetchOffer, hasAccountSession, recordOfferView } from "@/lib/server-session";
 import { formatShortDate, priceLockLine } from "@/lib/offer";
 import { guidedPlanOn, naira, site } from "@/content/site";
-import { paystackFee } from "@/lib/paystack-fee";
+import { nairaExact } from "@/lib/paystack-fee";
 import { OfferPriceBlock } from "@/components/marketing/OfferPriceBlock";
 import { GuaranteeBox } from "@/components/marketing/GuaranteeBox";
 import { RequirementsList } from "@/components/marketing/RequirementsList";
@@ -12,6 +12,7 @@ import { FAQAccordion } from "@/components/marketing/FAQAccordion";
 import { WhatsAppTextLink } from "@/components/marketing/WhatsAppButton";
 import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { WaitlistButton } from "@/components/apply/WaitlistButton";
+import { OfferCouponBox } from "@/components/apply/OfferCouponBox";
 
 export const metadata: Metadata = {
   title: "Your scholarship offer",
@@ -22,10 +23,12 @@ export const dynamic = "force-dynamic";
 
 const laptopSupportOn = process.env.NEXT_PUBLIC_FEATURE_LAPTOP_SUPPORT !== "false";
 
-export default async function OfferPage({ searchParams }: { searchParams: { programme?: string } }) {
+export default async function OfferPage({ searchParams }: { searchParams: { programme?: string; coupon?: string } }) {
   const slug = typeof searchParams.programme === "string" ? searchParams.programme : "";
   if (!slug) redirect("/apply");
-  const result = await fetchOffer(slug);
+  // A coupon arrives as ?coupon=CODE (a shared link, or typed into the box below). The backend checks it.
+  const typedCoupon = typeof searchParams.coupon === "string" ? searchParams.coupon.trim().slice(0, 32) : "";
+  const result = await fetchOffer(slug, typedCoupon || undefined);
   if (result.status === "unauthorised" || result.status === "not_found") redirect(`/apply?programme=${encodeURIComponent(slug)}`);
   if (result.status === "error") {
     return (
@@ -40,7 +43,10 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
   const { offer } = result;
   await recordOfferView();
   const loggedIn = hasAccountSession() && offer.isUser;
-  const nextHref = loggedIn ? `/checkout?course=${encodeURIComponent(offer.slug)}` : `/apply/account?programme=${encodeURIComponent(offer.slug)}`;
+  // A coupon that applied travels with the learner to checkout (where the backend checks it again).
+  const couponQuery = offer.coupon?.applied ? `&coupon=${encodeURIComponent(offer.coupon.code)}` : "";
+  const nextHref = loggedIn ? `/checkout?course=${encodeURIComponent(offer.slug)}${couponQuery}` : `/apply/account?programme=${encodeURIComponent(offer.slug)}${couponQuery}`;
+  const charge = offer.monthlyCharge;
   const name = offer.firstName || "Hi";
   const outcomes = offer.objectives.slice(0, 3);
   const closesShort = formatShortDate(offer.closesAt);
@@ -54,7 +60,7 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
       ? {
           id: "monthly",
           question: `How does ${naira(offer.price)} a month work?`,
-          answer: `You pay ${naira(offer.price)} a month until you finish, plus Paystack's ${naira(paystackFee(offer.price))} payment fee. Pay by bank transfer or OPay and each payment covers a month (we remind you a few days before the next is due), or by card through Paystack, which renews automatically. Your access continues as long as your plan is paid up. The programme follows ${guidedPlanOn ? `a guided ${site.programme.planWeeks}-week plan` : `a ${site.programme.planWeeks}-week design`} at about ${offer.weeklyHours} hours a week. ${locked ? priceLockLine(offer, naira) : `Joining during this scholarship window keeps your ${naira(offer.price)} rate until you finish.`} Cancel anytime from your dashboard. The certificate is optional and paid separately when you finish.`,
+          answer: `You pay ${naira(offer.price)} a month until you finish${charge ? (charge.vat > 0 ? `, plus ${nairaExact(charge.vat)} VAT (7.5%) and Paystack's ${nairaExact(charge.fee)} payment fee, ${nairaExact(charge.total)} in all` : `, plus Paystack's ${nairaExact(charge.fee)} payment fee`) : ""}. Pay by bank transfer or OPay and each payment covers a month (we remind you a few days before the next is due), or by card through Paystack, which renews automatically. Your access continues as long as your plan is paid up. The programme follows ${guidedPlanOn ? `a guided ${site.programme.planWeeks}-week plan` : `a ${site.programme.planWeeks}-week design`} at about ${offer.weeklyHours} hours a week. ${locked ? priceLockLine(offer, naira) : `Joining during this scholarship window keeps your ${naira(offer.price)} rate until you finish.`} Cancel anytime from your dashboard. The certificate is optional and paid separately when you finish.`,
         }
       : {
           id: "one-time",
@@ -66,7 +72,16 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
       question: "What if I'm debited and it fails?",
       answer: `Banks normally reverse failed payments automatically. If yours hasn't, send your payment reference to ${site.advisor.name} on WhatsApp (${site.whatsapp.display}) and we'll resolve it within 24 hours.`,
     },
-    { id: "start", question: "When can I start?", answer: guidedPlanOn ? `Immediately. Your ${site.programme.planWeeks}-week plan starts the day you join.` : "Immediately, the day you join." },
+    {
+      id: "start",
+      question: "When can I start?",
+      answer:
+        offer.startOptions && offer.startOptions.length > 1
+          ? `Immediately, or on a later date you choose at checkout (${offer.startOptions.slice(1).map((option) => option.label).join(", ")}). You pay when you enrol and your programme opens on the date you picked. Changed your mind? You can start earlier any time from your dashboard.${guidedPlanOn ? ` Your ${site.programme.planWeeks}-week plan starts the day your programme opens.` : ""}`
+          : guidedPlanOn
+            ? `Immediately. Your ${site.programme.planWeeks}-week plan starts the day you join.`
+            : "Immediately, the day you join.",
+    },
   ];
 
   return (
@@ -111,6 +126,12 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
 
       <section className="mt-6" aria-label="Your price">
         <OfferPriceBlock offer={offer} />
+        {offer.windowOpen && !offer.priceLocked && monthly && (
+          <div className="mt-4 rounded-2xl border border-neutral-200 bg-white p-5">
+            <h2 className="font-heading font-semibold text-neutral-900">Have a coupon?</h2>
+            <div className="mt-3"><OfferCouponBox slug={offer.slug} coupon={offer.coupon} /></div>
+          </div>
+        )}
       </section>
 
       {offer.windowOpen && (
@@ -173,7 +194,7 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
             Secure my seat for {naira(offer.price)}/month →
           </Link>
           <p className="text-center text-sm text-neutral-600">
-            Plus Paystack&apos;s {naira(paystackFee(offer.price))} payment fee each month, shown at checkout.
+            {charge ? (charge.vat > 0 ? `Plus ${nairaExact(charge.vat)} VAT and Paystack's ${nairaExact(charge.fee)} payment fee: ${nairaExact(charge.total)} each month, shown at checkout.` : `Plus Paystack's ${nairaExact(charge.fee)} payment fee each month, shown at checkout.`) : "Plus VAT and Paystack's payment fee each month, shown at checkout."}
           </p>
           </>
         ) : (

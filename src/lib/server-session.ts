@@ -15,16 +15,17 @@ export function hasAccountSession(): boolean {
 
 export type OfferResult = { status: "ok"; offer: Offer } | { status: "unauthorised" } | { status: "not_found" } | { status: "error" };
 
-export async function fetchOffer(slug: string): Promise<OfferResult> {
+export async function fetchOffer(slug: string, coupon?: string): Promise<OfferResult> {
   const token = sessionToken();
   if (!token) return { status: "unauthorised" };
-  const response = await serverBackendFetch(`offers/${encodeURIComponent(slug)}`, { token, requestHeaders: headers() }).catch(() => null);
+  const path = `offers/${encodeURIComponent(slug)}${coupon ? `?coupon=${encodeURIComponent(coupon.trim().slice(0, 64))}` : ""}`;
+  const response = await serverBackendFetch(path, { token, requestHeaders: headers() }).catch(() => null);
   if (!response) return { status: "error" };
   if (response.status === 401) {
     // A stale lead cookie should not hide a valid account session.
     const account = cookies().get("sa_backend_access")?.value;
     if (account && account !== token) {
-      const retry = await serverBackendFetch(`offers/${encodeURIComponent(slug)}`, { token: account, requestHeaders: headers() }).catch(() => null);
+      const retry = await serverBackendFetch(path, { token: account, requestHeaders: headers() }).catch(() => null);
       if (retry?.ok) {
         const payload = (await retry.json()) as { data: Offer };
         return { status: "ok", offer: payload.data };

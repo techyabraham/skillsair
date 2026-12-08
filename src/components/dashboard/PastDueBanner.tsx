@@ -24,7 +24,7 @@ export function PastDueBanner() {
     <div role="alert" className="border-b border-warning/40 bg-warning-light px-4 py-3 sm:px-6">
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-neutral-900">
-          <strong>Your ₦2,000 payment didn&apos;t go through.</strong>{" "}
+          <strong>Your monthly payment didn&apos;t go through.</strong>{" "}
           {pastDue.graceEndsAt ? `Update your card by ${formatDate(pastDue.graceEndsAt)} to keep learning.` : "Update your card to keep learning."}
         </p>
         <a

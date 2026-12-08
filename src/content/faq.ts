@@ -12,9 +12,9 @@ export interface FaqItem {
 export const faqs: FaqItem[] = [
   {
     id: "why-cheap",
-    question: "Why is it only ₦2,000 a month? What's the catch?",
+    question: "Why is the scholarship so much cheaper? What's the catch?",
     answer:
-      "No catch. SkillsAir's founder, Abraham Akinwumi, started SkillsAir because talented young Africans were priced out of quality tech training, while companies couldn't find enough skilled people. During each scholarship window, the Access Scholarship replaces the standard fee (₦100,000, or ₦40,000 a month) with ₦2,000 a month while you study. Keep your subscription until you finish your programme (it's designed to take about 3 months at about 8 hours a week), and cancel anytime. The only other cost is an optional certificate, paid separately when you finish.",
+      "No catch. SkillsAir's founder, Abraham Akinwumi, started SkillsAir because talented young Africans were priced out of quality tech training, while companies couldn't find enough skilled people. During each scholarship window, the Access Scholarship replaces the standard fee (₦100,000, or ₦40,000 a month) with a monthly price of ₦3,000 while you study. VAT (7.5%) and Paystack's payment fee are added at checkout, and your full total is shown before you pay. Learners who joined before the year-end cohort keep their ₦2,000 a month. Keep your subscription until you finish your programme (it's designed to take about 3 months at about 8 hours a week), and cancel anytime. The only other cost is an optional certificate, paid separately when you finish.",
   },
   {
     id: "beginner",
@@ -61,13 +61,13 @@ export const faqs: FaqItem[] = [
     id: "after-deadline",
     question: "What happens when the scholarship window closes?",
     answer:
-      "The scholarship window closes and the standard fee (₦100,000, or ₦40,000 a month) applies to new learners until the next window opens. If you joined during the window, you keep paying ₦2,000 a month.",
+      "The standard fee (₦100,000, or ₦40,000 a month, plus VAT and Paystack's payment fee) applies to new learners until the next window opens. If you joined during a window, you keep the monthly rate you joined on, which is ₦2,000 for learners who joined before the year-end cohort and otherwise the rate shown on your offer.",
   },
   {
     id: "someone-else-pays",
     question: "Can someone else pay for me?",
     answer:
-      "Yes. Create your account, then they can pay by bank transfer or OPay, where each payment covers a month, or enter their own card on the Paystack page, where the ₦2,000-a-month payment renews from that card.",
+      "Yes. Create your account, then they can pay by bank transfer or OPay, where each payment covers a month, or enter their own card on the Paystack page, where the monthly payment renews from that card.",
   },
   {
     id: "debited",

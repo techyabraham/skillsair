@@ -1,4 +1,5 @@
 import { naira } from "@/content/site";
+import { nairaExact } from "@/lib/paystack-fee";
 import { formatClosingDate, formatClosingTime, priceLockLine, type Offer } from "@/lib/offer";
 import { DeadlineCountdown } from "@/components/marketing/DeadlineCountdown";
 
@@ -15,6 +16,7 @@ type PriceFacts = Pick<
   | "priceLocked"
   | "priceLockReason"
   | "priceLockEndsAt"
+  | "monthlyCharge"
 >;
 
 /**
@@ -39,6 +41,13 @@ export function OfferPriceBlock({ offer }: { offer: PriceFacts }) {
             <dd className="text-right">
               <span className="text-2xl font-bold text-navy">{naira(offer.price)}</span>
               <span className="text-neutral-700"> a month</span>
+              {offer.monthlyCharge && (
+                <span className="mt-1 block text-sm text-neutral-700">
+                  {offer.monthlyCharge.vat > 0
+                    ? `plus ${nairaExact(offer.monthlyCharge.vat)} VAT (7.5%) and Paystack's ${nairaExact(offer.monthlyCharge.fee)} fee: ${nairaExact(offer.monthlyCharge.total)} a month in all`
+                    : `plus Paystack's ${nairaExact(offer.monthlyCharge.fee)} fee: ${nairaExact(offer.monthlyCharge.total)} a month in all`}
+                </span>
+              )}
             </dd>
           </div>
         )}

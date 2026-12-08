@@ -8,9 +8,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/utils";
-import { paystackFee } from "@/lib/paystack-fee";
+import { chargeFor, nairaExact, type Breakdown } from "@/lib/paystack-fee";
 import { track } from "@/lib/analytics";
 import { formatShortDate, type Offer } from "@/lib/offer";
+import { CouponBox } from "@/components/checkout/CouponBox";
 import { naira, planPhrase, site } from "@/content/site";
 import type { Course } from "@/types/course";
 
@@ -66,6 +67,10 @@ export function CheckoutPage() {
   const [purchaseType, setPurchaseType] = useState<"course" | "subscription">("course");
   const [selectedPlanId, setSelectedPlanId] = useState("");
   const [placing, setPlacing] = useState(false);
+  // When the learner wants to start ("now" or a dated cohort start such as "2027-02").
+  const [startMonth, setStartMonth] = useState("now");
+  // A coupon code (arriving in the link or typed here). The backend decides whether it applies.
+  const [couponCode, setCouponCode] = useState((searchParams.get("coupon") || "").trim().slice(0, 32));
 
   const courseSlug = searchParams.get("course");
   const certificateCourseSlug = searchParams.get("certificate");
@@ -79,9 +84,12 @@ export function CheckoutPage() {
     fetcher
   );
   // Course prices are only revealed through the personal offer (lead or logged-in learner).
-  const { data: offer } = useSWR<Offer>(
-    courseSlug && !certificateCourseSlug && user ? `/api/offer/${encodeURIComponent(courseSlug)}` : null,
+  const { data: offer, isValidating: offerRefreshing } = useSWR<Offer>(
+    courseSlug && !certificateCourseSlug && user
+      ? `/api/offer/${encodeURIComponent(courseSlug)}${couponCode ? `?coupon=${encodeURIComponent(couponCode)}` : ""}`
+      : null,
     fetcher,
+    { keepPreviousData: true },
   );
   const { data: certificateCourse } = useSWR<Course>(
     certificateCourseSlug ? `/api/courses/${certificateCourseSlug}` : null,
@@ -93,7 +101,8 @@ export function CheckoutPage() {
   );
   const plans = planData?.plans || [];
   const isCertificateCheckout = Boolean(certificateCourseSlug);
-  // While a window is open, the Access Scholarship is the course's ₦2,000/month plan.
+  // While a window is open, the Access Scholarship is the course's monthly plan: ₦3,000, the ₦2,500 coupon
+  // plan when a valid coupon is applied, or a learner's own locked rate. The backend picks which.
   const scholarshipMonthly = !isCertificateCheckout && offer?.billing === "monthly" && Boolean(offer?.scholarshipPlanId);
   const scholarshipPlan: CoursePlan | undefined =
     scholarshipMonthly && offer?.scholarshipPlanId
@@ -108,9 +117,25 @@ export function CheckoutPage() {
       ? selectedPlan?.price ?? 0
       : offer?.effectivePrice ?? 0;
   const showScholarship = scholarshipMonthly;
-  // Enrolments pass Paystack's fee on (the backend charges the same); certificates don't.
-  const fee = isCertificateCheckout ? 0 : paystackFee(price);
-  const total = price + fee;
+  // What the enrolment costs: price + VAT (not on the ₦2,000 legacy rate) + Paystack's fee, as worked out
+  // by the backend, which charges exactly this. Certificates carry neither VAT nor the fee.
+  const charge: Breakdown | null = isCertificateCheckout
+    ? null
+    : isSubscriptionCheckout
+      ? scholarshipMonthly
+        ? offer?.monthlyCharge ?? chargeFor(price, { vat: offer?.tier !== "legacy" })
+        : selectedPlan
+          ? chargeFor(selectedPlan.price, { vat: true })
+          : null
+      : offer?.standardCharge ?? (offer ? chargeFor(offer.effectivePrice, { vat: true }) : null);
+  const vat = charge?.vat ?? 0;
+  const fee = charge?.fee ?? 0;
+  const total = isCertificateCheckout ? price : charge?.total ?? 0;
+  // When they can start. Only monthly plans can start later; a one-time payment starts at once.
+  const startOptions = isSubscriptionCheckout ? offer?.startOptions ?? [] : [];
+  const startChoice = startOptions.find((option) => option.id === startMonth) ?? startOptions[0];
+  const startsLater = Boolean(startChoice?.startsAt);
+  const showCoupon = !isCertificateCheckout && Boolean(offer?.windowOpen) && offer?.priceLocked !== true && offer?.billing === "monthly";
   const summaryTitle = isCertificateCheckout
     ? `Certificate - ${certificateCourse?.title || "Course"}`
     : course?.title;
@@ -146,6 +171,9 @@ export function CheckoutPage() {
           courseSlug: productSlug,
           certificateCourseSlug,
           ...(isSubscriptionCheckout && selectedPlan ? { purchaseType: "subscription", planId: selectedPlan.id } : {}),
+          // Requests only: the backend checks the code and the start date and decides the price.
+          ...(isSubscriptionCheckout && offer?.coupon?.applied ? { couponCode: offer.coupon.code } : {}),
+          ...(isSubscriptionCheckout && startsLater && startChoice ? { startMonth: startChoice.id } : {}),
           paymentMethod,
           ...(replacesOrderId && /^\d+$/.test(replacesOrderId) ? { replacesOrderId } : {}),
           paymentMethodTitle: PAYMENT_METHODS.find((p) => p.id === paymentMethod)?.label,
@@ -182,6 +210,8 @@ export function CheckoutPage() {
         ? `Pay ${formatPrice(total)} for this ${selectedPlan?.interval === "annually" ? "year" : "month"} →`
         : `Pay ${formatPrice(total)} securely →`;
   const loadingPrice = !isCertificateCheckout && Boolean(user) && !offer;
+  const formatStartDate = (iso: string) =>
+    new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" }).format(new Date(iso));
 
   return (
     <div className="min-h-screen bg-neutral-50 py-8 md:py-12">
@@ -237,23 +267,34 @@ export function CheckoutPage() {
                   </div>
                 </>
               )}
-              {fee > 0 && !loadingPrice && (
+              {charge && !loadingPrice && (
                 <>
                   <div className="flex justify-between gap-3 text-neutral-700">
                     <dt>{isSubscriptionCheckout ? "This month" : "Programme fee"}</dt>
-                    <dd>{formatPrice(price)}</dd>
+                    <dd>{nairaExact(charge.price)}</dd>
                   </div>
+                  {vat > 0 && (
+                    <div className="flex justify-between gap-3 text-neutral-700">
+                      <dt>VAT ({Math.round(charge.vatRate * 1000) / 10}%)</dt>
+                      <dd>{nairaExact(vat)}</dd>
+                    </div>
+                  )}
                   <div className="flex justify-between gap-3 text-neutral-700">
                     <dt>Paystack fee</dt>
-                    <dd>{formatPrice(fee)}</dd>
+                    <dd>{nairaExact(fee)}</dd>
                   </div>
                 </>
               )}
               <div className="flex justify-between border-t border-neutral-100 pt-3 text-base font-bold text-neutral-900">
                 <dt>Total today</dt>
-                <dd>{loadingPrice ? "…" : formatPrice(total)}</dd>
+                <dd>{loadingPrice ? "…" : nairaExact(total)}</dd>
               </div>
             </dl>
+            {isSubscriptionCheckout && startsLater && startChoice?.startsAt && (
+              <p className="mt-2 rounded-xl bg-primary-50 p-3 text-sm text-primary-900">
+                Your programme opens on {formatStartDate(startChoice.startsAt)}. You pay today to secure this price, and your first month runs from that date. You can also start earlier any time from your dashboard.
+              </p>
+            )}
             {/*
             {!isCertificateCheckout && (
               <p className="mt-3 text-sm text-neutral-700">Certificate: optional, paid separately when you finish.</p>
@@ -264,12 +305,12 @@ export function CheckoutPage() {
                   ? `Your ${formatPrice(total)} covers your final exam (retakes included) and your certificate when you pass. After paying, you go straight to the exam.`
                   : "Your certificate is issued as soon as your payment is confirmed."}
               </p>
-            )}            
+            )}
             {isSubscriptionCheckout && selectedPlan && (
               <p className="mt-2 text-sm text-neutral-700">
                 {monthByMonth
-                  ? `This pays for one ${selectedPlan.interval === "monthly" ? "month" : "year"}. Pay ${formatPrice(withPaystackFee(selectedPlan.price))} (including the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} the same way until you finish; we'll remind you a few days before it's due`
-                  : `Then ${formatPrice(withPaystackFee(selectedPlan.price))} (including the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} from your card until you finish`}
+                  ? `This pays for one ${selectedPlan.interval === "monthly" ? "month" : "year"}. Pay ${nairaExact(total)} (including VAT where it applies and the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} the same way until you finish; we'll remind you a few days before it's due`
+                  : `Then ${nairaExact(total)} (including VAT where it applies and the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} from your card until you finish${startsLater ? `, starting a month after your programme opens` : ""}`}
                 {scholarshipMonthly ? ` (${planPhrase()} at about ${site.programme.weeklyHours} hours a week)` : ""}. Cancel anytime from your dashboard. Covers this programme only.
               </p>
             )}
@@ -300,7 +341,7 @@ export function CheckoutPage() {
                     <input type="radio" name="purchaseType" value="course" checked={purchaseType === "course"} onChange={() => setPurchaseType("course")} className="mt-1 h-4 w-4 text-primary-800" />
                     <span>
                       <span className="block font-semibold text-neutral-900">One-time payment</span>
-                      <span className="mt-1 block text-sm text-neutral-600">{formatPrice(offer?.effectivePrice ?? 0)} · {planPhrase()}</span>
+                      <span className="mt-1 block text-sm text-neutral-600">{formatPrice(offer?.effectivePrice ?? 0)} plus VAT and Paystack&apos;s fee{offer?.standardCharge ? ` (${nairaExact(offer.standardCharge.total)} in all)` : ""} · {planPhrase()}</span>
                     </span>
                   </label>
                   {plans.map((plan) => (
@@ -318,7 +359,37 @@ export function CheckoutPage() {
                       />
                       <span>
                         <span className="block font-semibold text-neutral-900">{plan.name}</span>
-                        <span className="mt-1 block text-sm text-neutral-600">{formatPrice(plan.price)} / {plan.interval === "monthly" ? "month" : "year"} · this programme only</span>
+                        <span className="mt-1 block text-sm text-neutral-600">{formatPrice(plan.price)} / {plan.interval === "monthly" ? "month" : "year"} plus VAT and Paystack&apos;s fee ({nairaExact(chargeFor(plan.price, { vat: true }).total)} in all) · this programme only</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {showCoupon && (
+              <section aria-labelledby="coupon-heading" className="rounded-2xl border border-neutral-200 bg-white p-5 md:p-6">
+                <h2 id="coupon-heading" className="font-heading font-semibold text-neutral-900">Have a coupon?</h2>
+                <div className="mt-3">
+                  <CouponBox coupon={offer?.coupon} busy={offerRefreshing} onApply={(code) => setCouponCode(code)} />
+                </div>
+              </section>
+            )}
+
+            {startOptions.length > 1 && (
+              <section aria-labelledby="start-heading" className="rounded-2xl border border-neutral-200 bg-white p-5 md:p-6">
+                <h2 id="start-heading" className="font-heading font-semibold text-neutral-900">When do you want to start?</h2>
+                <p className="mt-1 text-sm text-neutral-600">You pay when you enrol. Your programme opens on the date you choose, and your first month runs from then.</p>
+                <div className="mt-4 space-y-3">
+                  {startOptions.map((option) => (
+                    <label
+                      key={option.id}
+                      className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-xl border-2 p-4 ${startChoice?.id === option.id ? "border-primary-800 bg-primary-50" : "border-neutral-200 hover:border-neutral-300"}`}
+                    >
+                      <input type="radio" name="start" value={option.id} checked={startChoice?.id === option.id} onChange={() => setStartMonth(option.id)} className="mt-1 h-4 w-4 text-primary-800" />
+                      <span>
+                        <span className="block font-semibold text-neutral-900">{option.label}</span>
+                        <span className="mt-1 block text-sm text-neutral-600">{option.startsAt ? `Opens ${formatShortDate(option.startsAt)}` : "Start learning today"}</span>
                       </span>
                     </label>
                   ))}

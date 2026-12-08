@@ -64,7 +64,16 @@ export async function POST(req: NextRequest) {
     if (!plans.docs?.length) {
       return NextResponse.json({ message: "That plan is not active for this course." }, { status: 404 });
     }
-    return beginPayment(req, "payments/initiate", { type: "subscription", planId }, paymentMethod, replacesOrderId);
+    // The coupon code and chosen start are only requests: the backend checks both and decides the price.
+    const couponCode = typeof body.couponCode === "string" && /^[A-Za-z0-9_-]{4,32}$/.test(body.couponCode.trim()) ? body.couponCode.trim() : undefined;
+    const startMonth = typeof body.startMonth === "string" && /^(now|\d{4}-\d{2})$/.test(body.startMonth) ? body.startMonth : undefined;
+    return beginPayment(
+      req,
+      "payments/initiate",
+      { type: "subscription", planId, ...(couponCode ? { couponCode } : {}), ...(startMonth ? { startMonth } : {}) },
+      paymentMethod,
+      replacesOrderId,
+    );
   }
 
   // Course cards and checkout show a one-time course price. Send that purchase

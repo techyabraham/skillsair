@@ -95,7 +95,8 @@ export const site = {
     standardFee: 100000,
     standardMonthlyFee: 40000,
     /** Access Scholarship price per month (billed monthly by Paystack while learning). */
-    scholarshipPrice: 2000,
+    /** What a new learner pays per month on the Access Scholarship, before VAT and the Paystack fee. Learners who joined before the year-end cohort keep ₦2,000. */
+    scholarshipPrice: 3000,
     scholarshipBilling: "monthly",
     certificatePrice: 10000,
     currentCohort: "October 2026 – January 2027",

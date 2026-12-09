@@ -101,7 +101,7 @@ export function CheckoutPage() {
   );
   const plans = planData?.plans || [];
   const isCertificateCheckout = Boolean(certificateCourseSlug);
-  // While a window is open, the Access Scholarship is the course's monthly plan: ₦3,000, the ₦2,500 coupon
+  // While a window is open, the Access Scholarship is the course's monthly plan: the fee the owner set, a coupon
   // plan when a valid coupon is applied, or a learner's own locked rate. The backend picks which.
   const scholarshipMonthly = !isCertificateCheckout && offer?.billing === "monthly" && Boolean(offer?.scholarshipPlanId);
   const scholarshipPlan: CoursePlan | undefined =
@@ -135,7 +135,11 @@ export function CheckoutPage() {
   const startOptions = isSubscriptionCheckout ? offer?.startOptions ?? [] : [];
   const startChoice = startOptions.find((option) => option.id === startMonth) ?? startOptions[0];
   const startsLater = Boolean(startChoice?.startsAt);
-  const showCoupon = !isCertificateCheckout && Boolean(offer?.windowOpen) && offer?.priceLocked !== true && offer?.billing === "monthly";
+  const canOfferCoupon = !isCertificateCheckout && Boolean(offer?.windowOpen) && offer?.priceLocked !== true && offer?.billing === "monthly";
+  // The owner can switch coupons off; then there is no coupon box at all.
+  const showCoupon = canOfferCoupon && offer?.couponsEnabled === true;
+  // A coupon link followed while coupons are off: say so once, plainly, instead of silently ignoring it.
+  const couponOffNotice = canOfferCoupon && offer?.couponsEnabled !== true && offer?.coupon && !offer.coupon.applied ? offer.coupon.message : null;
   const summaryTitle = isCertificateCheckout
     ? `Certificate - ${certificateCourse?.title || "Course"}`
     : course?.title;
@@ -366,6 +370,8 @@ export function CheckoutPage() {
                 </div>
               </section>
             )}
+
+            {couponOffNotice && <p role="status" className="rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-700">{couponOffNotice}</p>}
 
             {showCoupon && (
               <section aria-labelledby="coupon-heading" className="rounded-2xl border border-neutral-200 bg-white p-5 md:p-6">

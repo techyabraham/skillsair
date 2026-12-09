@@ -126,7 +126,10 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
 
       <section className="mt-6" aria-label="Your price">
         <OfferPriceBlock offer={offer} />
-        {offer.windowOpen && !offer.priceLocked && monthly && (
+        {offer.windowOpen && !offer.priceLocked && monthly && offer.couponsEnabled !== true && offer.coupon && !offer.coupon.applied && offer.coupon.message && (
+          <p role="status" className="mt-4 rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-700">{offer.coupon.message}</p>
+        )}
+        {offer.windowOpen && !offer.priceLocked && monthly && offer.couponsEnabled === true && (
           <div className="mt-4 rounded-2xl border border-neutral-200 bg-white p-5">
             <h2 className="font-heading font-semibold text-neutral-900">Have a coupon?</h2>
             <div className="mt-3"><OfferCouponBox slug={offer.slug} coupon={offer.coupon} /></div>

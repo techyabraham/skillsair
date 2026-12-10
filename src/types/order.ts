@@ -50,6 +50,8 @@ export interface Order {
   transactionId?: string;
   customerId: number;
   couponLines: CouponLine[];
+  /** Pending orders: checkout link to pay for the same item again (replaces this order). */
+  completeHref?: string;
 }
 
 export interface CouponLine {
@@ -70,7 +72,8 @@ export interface CheckoutData {
 
 export interface Subscription {
   id: number;
-  status: "active" | "cancelled" | "expired" | "pending" | "on-hold";
+  /** past_due: the last renewal failed; access continues until graceEndsAt. */
+  status: "active" | "past_due" | "cancelled" | "expired" | "pending" | "on-hold";
   planName: string;
   planId: number;
   startDate: string;
@@ -81,6 +84,12 @@ export interface Subscription {
   billingInterval: number;
   paymentMethod: string;
   paymentMethodTitle: string;
+  /** When access pauses: past_due card plans if the card isn't updated, and month-by-month plans if next month isn't paid. */
+  graceEndsAt?: string;
+  /** card = Paystack renews it; manual = bank transfer or OPay, paid month by month. */
+  billing?: "card" | "manual";
+  /** Set only while the programme has not opened yet (the learner chose a later start). They can open it earlier. */
+  startsAt?: string;
 }
 
 export interface CartItem {

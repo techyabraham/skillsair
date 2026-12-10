@@ -1,3 +1,4 @@
+import { REF_COOKIE } from "@/lib/referral";
 import { NextRequest, NextResponse } from "next/server";
 import { backendFetch, backendPayload, backendToken } from "@/lib/backend-api";
 
@@ -13,8 +14,8 @@ async function findCourse(req: NextRequest, slug: string): Promise<CourseRecord 
   return payload.docs?.[0] || null;
 }
 
-async function beginPayment(req: NextRequest, path: string, body: Record<string, unknown>, paymentMethod: string) {
-  const paymentBody = { ...body, paymentMethod };
+async function beginPayment(req: NextRequest, path: string, body: Record<string, unknown>, paymentMethod: string, replacesOrderId?: string) {
+  const paymentBody = { ...body, attribution: req.cookies.get(REF_COOKIE)?.value, paymentMethod, ...(replacesOrderId ? { replacesOrderId } : {}) };
   const response = await backendFetch(req, path, { method: "POST", body: JSON.stringify(paymentBody) });
   if (!response.ok) {
     const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;
@@ -29,12 +30,15 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({})) as Record<string, unknown>;
   const certificateCourseSlug = typeof body.certificateCourseSlug === "string" ? body.certificateCourseSlug : "";
   const courseSlug = typeof body.courseSlug === "string" ? body.courseSlug : "";
-  const paymentMethod = body.paymentMethod === "bank_transfer" ? "bank_transfer" : "paystack";
+  // Bank transfer is the default; OPay and the full Paystack checkout are the other options.
+  const paymentMethod = body.paymentMethod === "opay" || body.paymentMethod === "paystack" ? body.paymentMethod : "bank_transfer";
+  // "Complete payment" from order history: the backend closes this pending order once the new one starts.
+  const replacesOrderId = typeof body.replacesOrderId === "string" && /^\d+$/.test(body.replacesOrderId) ? body.replacesOrderId : undefined;
   const course = await findCourse(req, certificateCourseSlug || courseSlug);
   if (!course) return NextResponse.json({ message: "This course is unavailable in the new learning platform." }, { status: 404 });
 
   if (certificateCourseSlug) {
-    return beginPayment(req, "certificates/purchase", { courseId: String(course.id) }, paymentMethod);
+    return beginPayment(req, "certificates/purchase", { courseId: String(course.id) }, paymentMethod, replacesOrderId);
   }
 
   if (body.purchaseType === "subscription") {
@@ -60,7 +64,16 @@ export async function POST(req: NextRequest) {
     if (!plans.docs?.length) {
       return NextResponse.json({ message: "That plan is not active for this course." }, { status: 404 });
     }
-    return beginPayment(req, "payments/initiate", { type: "subscription", planId }, paymentMethod);
+    // The coupon code and chosen start are only requests: the backend checks both and decides the price.
+    const couponCode = typeof body.couponCode === "string" && /^[A-Za-z0-9_-]{4,32}$/.test(body.couponCode.trim()) ? body.couponCode.trim() : undefined;
+    const startMonth = typeof body.startMonth === "string" && /^(now|\d{4}-\d{2})$/.test(body.startMonth) ? body.startMonth : undefined;
+    return beginPayment(
+      req,
+      "payments/initiate",
+      { type: "subscription", planId, ...(couponCode ? { couponCode } : {}), ...(startMonth ? { startMonth } : {}) },
+      paymentMethod,
+      replacesOrderId,
+    );
   }
 
   // Course cards and checkout show a one-time course price. Send that purchase
@@ -71,5 +84,6 @@ export async function POST(req: NextRequest) {
     "payments/initiate",
     { type: "course", courseId: String(course.id) },
     paymentMethod,
+    replacesOrderId,
   );
 }

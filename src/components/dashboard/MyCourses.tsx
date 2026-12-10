@@ -6,7 +6,6 @@ import Image from "next/image";
 import { useAuth } from "@/hooks/useAuth";
 import { useEnrolledCourses, useCertificates } from "@/hooks/useStudent";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { LevelBadge } from "@/components/ui/Badge";
 import { DashboardCourseSkeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
 import { cn, formatDuration } from "@/lib/utils";
@@ -46,7 +45,7 @@ export function MyCourses() {
           <h1 className="text-2xl font-heading font-bold text-neutral-900">My Courses</h1>
           <p className="text-neutral-500 text-sm mt-1">{enrolledCourses.length} courses enrolled</p>
         </div>
-        <Link href="/courses">
+        <Link href="/schools">
           <Button variant="accent" size="md">+ Browse More</Button>
         </Link>
       </div>
@@ -94,7 +93,7 @@ export function MyCourses() {
             {activeFilter === "all" ? "Enroll in a course to get started" : `No ${activeFilter.replace("-", " ")} courses`}
           </p>
           {activeFilter === "all" && (
-            <Link href="/courses" className="mt-4 inline-block">
+            <Link href="/schools" className="mt-4 inline-block">
               <Button variant="accent" size="md">Browse Courses</Button>
             </Link>
           )}
@@ -147,9 +146,8 @@ function CourseCard({
 
       <div className="p-5 flex flex-col flex-1">
         <div className="flex items-center gap-2 mb-2">
-          <LevelBadge level={course.level} size="sm" />
           <span className="text-xs text-neutral-400">
-            {course.totalLessons} lessons • {formatDuration(course.duration)}
+            {course.totalLessons} lessons{course.duration > 0 ? ` • ${formatDuration(course.duration * 60)}` : ""}
           </span>
         </div>
 
@@ -197,8 +195,8 @@ function CourseCard({
               </a>
             ) : (
               <Link
-                href={`/checkout?type=certificate&course=${course.slug}&courseName=${encodeURIComponent(course.title)}`}
-                className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-accent/10 border border-accent/20 text-accent text-xs font-semibold hover:bg-accent/15 transition-colors"
+                href={`/checkout?certificate=${encodeURIComponent(course.slug)}`}
+                className="flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-accent/10 border border-accent/20 text-accent-800 text-xs font-semibold hover:bg-accent/15 transition-colors"
               >
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />

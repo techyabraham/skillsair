@@ -2,20 +2,29 @@ import React from "react";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { Header } from "@/components/layout/Header";
+import { PastDueBanner } from "@/components/dashboard/PastDueBanner";
+import { StartNowBanner } from "@/components/dashboard/StartNowBanner";
+import { LearnerTabBar, TabBarSpacer } from "@/components/layout/LearnerTabBar";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
       <div className="min-h-screen bg-neutral-50 flex flex-col">
         <Header />
-        <div className="flex flex-1 pt-20">
+        <PastDueBanner />
+        <StartNowBanner />
+        <div className="flex flex-1">
           <div className="hidden lg:flex">
             <DashboardSidebar />
           </div>
           <main className="flex-1 min-w-0 overflow-auto">
             {children}
+            <TabBarSpacer />
           </main>
         </div>
+        <InstallPrompt />
+        <LearnerTabBar />
       </div>
     </AuthGuard>
   );

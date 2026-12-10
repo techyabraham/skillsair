@@ -22,11 +22,14 @@ export interface CourseLesson {
   id: number;
   title: string;
   slug: string;
+  /** Video length in seconds (0 when unknown or not a video). */
   duration: number;
   type: "video" | "text" | "quiz" | "assignment";
   isPreview: boolean;
   isCompleted?: boolean;
   videoUrl?: string;
+  /** Captions exist (served at /api/media/lesson/:id/captions/en.vtt). */
+  hasCaptions?: boolean;
   content?: string;
   attachments?: Array<{
     id: number | string;
@@ -40,6 +43,7 @@ export interface CourseSection {
   id: number;
   title: string;
   lessons: CourseLesson[];
+  /** Sum of the lessons' lengths, in seconds. */
   totalDuration: number;
 }
 
@@ -61,7 +65,6 @@ export interface CourseTag {
   slug: string;
 }
 
-export type CourseLevel = "beginner" | "intermediate" | "advanced" | "all";
 export type CourseStatus = "publish" | "draft" | "pending";
 
 export interface Course {
@@ -71,14 +74,15 @@ export interface Course {
   excerpt: string;
   description: string;
   thumbnail: string;
-  price: number;
-  regularPrice: number;
+  /** Never sent by the public course APIs: prices are only revealed in the personal offer. */
+  price?: number;
+  regularPrice?: number;
   salePrice?: number;
   isFree: boolean;
   isEnrolled?: boolean;
-  level: CourseLevel;
   status: CourseStatus;
   language: string;
+  /** Whole hours of video. */
   duration: number;
   totalLessons: number;
   totalStudents: number;
@@ -111,7 +115,6 @@ export interface Course {
 
 export interface CourseFilters {
   category?: string;
-  level?: CourseLevel;
   priceMin?: number;
   priceMax?: number;
   duration?: string;

@@ -80,15 +80,20 @@ export const tutorApi = {
     return res.json() as Promise<Certificate[]>;
   },
 
+  /**
+   * Saves lesson progress. watchedDelta is the seconds watched since the last report; the backend
+   * adds it to the learner's total for the lesson, so watching on several visits counts.
+   */
   async markLessonComplete(
     courseId: number,
     lessonId: number,
-    watchedSeconds = 0,
+    watchedDelta = 0,
     isCompleted = true
   ): Promise<{ success: boolean }> {
     return apiFetch(`/api/learning/courses/${courseId}/lessons/${lessonId}/progress`, {
       method: "POST",
-      body: JSON.stringify({ watchedSeconds, isCompleted }),
+      body: JSON.stringify({ watchedDelta, isCompleted }),
+      keepalive: !isCompleted,
     });
   },
 
@@ -157,6 +162,14 @@ export const wooApi = {
     const res = await fetch(`${base}/api/subscriptions?customer=${customerId}`);
     if (!res.ok) return [];
     return res.json() as Promise<Subscription[]>;
+  },
+
+  /** Opens a programme the learner chose to start later, today. Safe to repeat. */
+  async startSubscriptionNow(subscriptionId: number): Promise<void> {
+    await apiFetch("/api/subscriptions/start-now", {
+      method: "POST",
+      body: JSON.stringify({ subscriptionId }),
+    });
   },
 
   async cancelSubscription(subscriptionId: number): Promise<void> {

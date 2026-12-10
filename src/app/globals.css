@@ -2,8 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
@@ -23,15 +21,17 @@ html {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 @layer base {
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: var(--font-sans), system-ui, sans-serif;
     font-weight: 700;
+    color: #0d1b4b;
+    text-wrap: balance;
   }
 
   a {
@@ -50,8 +50,19 @@ body {
 }
 
 @layer components {
+  /* Design: 1200px content width, 24px gutters. */
   .container-wide {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6;
+  }
+
+  /* Design: uppercase orange eyebrow label above section headings. */
+  .eyebrow {
+    @apply text-[13px] font-semibold uppercase tracking-[0.1em] text-accent-700;
+  }
+
+  /* Design: underlined secondary text link ("Not sure? Take the quiz"). */
+  .link-ghost {
+    @apply font-semibold text-navy underline underline-offset-4 hover:text-primary-800;
   }
 
   .container-narrow {
@@ -67,7 +78,7 @@ body {
   }
 
   .btn-accent {
-    @apply inline-flex items-center justify-center px-6 py-3 rounded-xl bg-accent text-white font-semibold text-sm transition-all duration-200 hover:bg-accent-600 hover:shadow-button-accent active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center px-6 py-3 rounded-xl bg-accent-700 text-white font-semibold text-sm transition-all duration-200 hover:bg-accent-800 hover:shadow-button-accent active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
 
   .btn-outline {
@@ -116,6 +127,44 @@ body {
   .star-empty {
     @apply text-neutral-300;
   }
+
+  /* Admin-edited legal pages rendered by RichText. */
+  .prose-legal {
+    @apply text-neutral-700 leading-relaxed;
+  }
+  .prose-legal h2 {
+    @apply text-xl md:text-2xl font-heading font-bold text-neutral-900 mt-10 mb-3;
+  }
+  .prose-legal h3 {
+    @apply text-lg font-heading font-semibold text-neutral-900 mt-8 mb-2;
+  }
+  .prose-legal h4 {
+    @apply text-base font-semibold text-neutral-900 mt-6 mb-2;
+  }
+  .prose-legal p {
+    @apply my-4;
+  }
+  .prose-legal ul {
+    @apply list-disc pl-6 my-4 space-y-1;
+  }
+  .prose-legal ol {
+    @apply list-decimal pl-6 my-4 space-y-1;
+  }
+  .prose-legal a {
+    @apply text-primary-800 underline underline-offset-2;
+  }
+  .prose-legal blockquote {
+    @apply border-l-4 border-neutral-200 pl-4 italic;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer utilities {
@@ -124,7 +173,7 @@ body {
   }
 
   .font-heading {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: var(--font-sans), system-ui, sans-serif;
   }
 
   .scrollbar-hide {
@@ -149,4 +198,25 @@ body {
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
+}
+
+/* Lesson video captions: white on 75% black, at least 18px on phones; S/M/L chosen in the player. */
+video::cue {
+  color: #fff;
+  background-color: rgb(0 0 0 / 0.75);
+  line-height: 1.35;
+}
+video.cue-size-s::cue { font-size: 18px; }
+video.cue-size-m::cue { font-size: 22px; }
+video.cue-size-l::cue { font-size: 28px; }
+@media (min-width: 768px) {
+  video.cue-size-s::cue { font-size: 20px; }
+  video.cue-size-m::cue { font-size: 26px; }
+  video.cue-size-l::cue { font-size: 34px; }
+}
+
+/* Final exam pass: a short confetti fall (skipped when the learner prefers reduced motion). */
+@keyframes confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(540deg); opacity: 0.9; }
 }

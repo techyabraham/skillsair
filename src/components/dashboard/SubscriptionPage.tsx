@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import useSWR from "swr";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,6 +10,14 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDate, formatPrice } from "@/lib/utils";
 import type { Subscription } from "@/types/order";
+import { useStartNow } from "@/components/dashboard/StartNowBanner";
+
+/** Month-by-month (transfer/OPay) plans: the paid month has ended (the learner is in the grace days). */
+const monthEnded = (subscription: Subscription) => Boolean(subscription.nextPaymentDate) && Date.parse(subscription.nextPaymentDate) <= Date.now();
+
+/** Month-by-month plans can pay for the next month in the last 7 days (same window as the backend). */
+const dueSoon = (subscription: Subscription) =>
+  Boolean(subscription.nextPaymentDate) && Date.parse(subscription.nextPaymentDate) - Date.now() <= 7 * 86_400_000;
 
 export function SubscriptionPage() {
   const { user } = useAuth();
@@ -21,8 +29,15 @@ export function SubscriptionPage() {
     { revalidateOnFocus: false },
   );
 
-  const active = (subscriptions || []).filter((subscription) => subscription.status === "active");
-  const history = (subscriptions || []).filter((subscription) => subscription.status !== "active");
+  const { start: startNow, startingId } = useStartNow();
+  const [cardUnavailable, setCardUnavailable] = useState(false);
+  useEffect(() => {
+    setCardUnavailable(new URLSearchParams(window.location.search).get("card") === "unavailable");
+  }, []);
+
+  const isCurrent = (subscription: Subscription) => subscription.status === "active" || subscription.status === "past_due";
+  const active = (subscriptions || []).filter(isCurrent);
+  const history = (subscriptions || []).filter((subscription) => !isCurrent(subscription));
 
   const cancelSubscription = async (subscription: Subscription) => {
     if (!window.confirm(`Cancel ${subscription.planName}? Access to that course remains until the current billing period ends.`)) return;
@@ -42,6 +57,11 @@ export function SubscriptionPage() {
     <div className="p-6 md:p-10 max-w-3xl mx-auto">
       <h1 className="text-2xl font-heading font-bold text-neutral-900 mb-2">My Subscriptions</h1>
       <p className="text-sm text-neutral-500 mb-8">Each subscription gives access to its selected course only.</p>
+      {cardUnavailable && (
+        <p role="alert" className="mb-6 rounded-xl border border-warning/40 bg-warning-light p-4 text-sm text-neutral-800">
+          We couldn&apos;t open the card update page just now. Please try again in a few minutes, or WhatsApp us on +234 818 212 6524 and we&apos;ll help.
+        </p>
+      )}
 
       {isLoading ? (
         <div className="space-y-4">
@@ -57,9 +77,15 @@ export function SubscriptionPage() {
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div>
                     <p className="text-white/60 text-xs uppercase tracking-widest mb-1">Course plan</p>
-                    <h2 className="text-2xl font-heading font-bold">{subscription.planName}</h2>
+                    <h2 className="text-2xl font-heading font-bold text-white">{subscription.planName}</h2>
                   </div>
-                  <Badge variant="success" className="bg-success/20 text-success border border-success/30">Active</Badge>
+                  {subscription.status === "past_due" ? (
+                    <Badge variant="warning">Payment failed</Badge>
+                  ) : subscription.billing === "manual" && monthEnded(subscription) ? (
+                    <Badge variant="warning">Payment due</Badge>
+                  ) : (
+                    <Badge variant="success" className="bg-success/20 text-success border border-success/30">Active</Badge>
+                  )}
                 </div>
                 <div className="text-3xl font-bold mb-1">
                   {formatPrice(Number(subscription.total))}
@@ -67,14 +93,58 @@ export function SubscriptionPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4 mt-5 pt-5 border-t border-white/20">
                   <div>
-                    <p className="text-white/40 text-xs">Started</p>
+                    <p className="text-white/40 text-xs">{subscription.startsAt ? "Opens" : "Started"}</p>
                     <p className="text-sm font-medium mt-0.5">{formatDate(subscription.startDate)}</p>
                   </div>
                   <div>
-                    <p className="text-white/40 text-xs">Next billing</p>
+                    <p className="text-white/40 text-xs">{subscription.billing === "manual" ? "Paid until" : "Next billing"}</p>
                     <p className="text-sm font-medium mt-0.5">{formatDate(subscription.nextPaymentDate)}</p>
                   </div>
                 </div>
+                {subscription.status === "active" && subscription.startsAt && (
+                  <div className="mt-5 rounded-xl bg-white/10 p-4">
+                    <p className="text-sm">Your programme opens on {formatDate(subscription.startsAt)}. Want to begin sooner? You can start today.</p>
+                    <Button
+                      variant="accent"
+                      size="md"
+                      loading={startingId === subscription.id}
+                      disabled={startingId !== null}
+                      onClick={() => startNow(subscription)}
+                      className="mt-3"
+                    >
+                      Start my programme now
+                    </Button>
+                  </div>
+                )}
+                {subscription.billing === "manual" && subscription.status === "active" && dueSoon(subscription) && (
+                  <div className="mt-5 rounded-xl bg-white/10 p-4">
+                    <p className="text-sm">
+                      {monthEnded(subscription)
+                        ? `Your paid month ended on ${formatDate(subscription.nextPaymentDate)}. You still have access until ${formatDate(subscription.graceEndsAt || subscription.nextPaymentDate)}; pay for next month by bank transfer or OPay to carry on.`
+                        : `Your next month is due on ${formatDate(subscription.nextPaymentDate)}. Pay by bank transfer or OPay, the same way as before.`}
+                    </p>
+                    <a
+                      href={`/billing/update-card?subscription=${subscription.id}`}
+                      className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-accent-700 px-5 text-sm font-semibold text-white hover:bg-accent-800"
+                    >
+                      Pay for next month
+                    </a>
+                  </div>
+                )}
+                {subscription.status === "past_due" && (
+                  <div className="mt-5 rounded-xl bg-white/10 p-4">
+                    <p className="text-sm">
+                      Your last payment didn&apos;t go through.
+                      {subscription.graceEndsAt ? ` Update your card by ${formatDate(subscription.graceEndsAt)} to keep learning.` : " Update your card to keep learning."}
+                    </p>
+                    <a
+                      href={`/billing/update-card?subscription=${subscription.id}`}
+                      className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-accent-700 px-5 text-sm font-semibold text-white hover:bg-accent-800"
+                    >
+                      Update my card
+                    </a>
+                  </div>
+                )}
                 <Button
                   variant="ghost"
                   size="md"
@@ -95,7 +165,7 @@ export function SubscriptionPage() {
           <div className="text-5xl mb-4" aria-hidden="true">💳</div>
           <h2 className="text-lg font-semibold text-neutral-700 mb-2">No Active Subscriptions</h2>
           <p className="text-sm text-neutral-500 mb-6">Choose a course to see its one-time and subscription payment options.</p>
-          <Link href="/courses"><Button variant="accent" size="md">Browse Courses</Button></Link>
+          <Link href="/schools"><Button variant="accent" size="md">Browse Courses</Button></Link>
         </div>
       )}
 

@@ -1,4 +1,5 @@
 import { guidedPlanOn } from "@/content/site";
+import { VAT_ON } from "@/lib/paystack-fee";
 
 /** Grouped objections for /faq and the FAQ teasers (Section 8.9 of the rebuild brief). */
 
@@ -61,7 +62,7 @@ export const faqs: FaqItem[] = [
     id: "after-deadline",
     question: "What happens when the scholarship window closes?",
     answer:
-      "The standard fee (₦100,000, or ₦40,000 a month, plus VAT and Paystack's payment fee) applies to new learners until the next window opens. If you joined during a window, you keep the monthly rate you joined on, which is ₦2,000 for learners who joined before the year-end cohort and otherwise the rate shown on your offer.",
+      `The standard fee (₦100,000, or ₦40,000 a month, plus ${VAT_ON ? "VAT and " : ""}Paystack's payment fee) applies to new learners until the next window opens. If you joined during a window, you keep the monthly rate you joined on, which is ₦2,000 for learners who joined before the year-end cohort and otherwise the rate shown on your offer.`,
   },
   {
     id: "someone-else-pays",

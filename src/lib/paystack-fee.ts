@@ -9,12 +9,26 @@
  * arithmetic is exact, in kobo, so the same price always gives the same total in both).
  *
  * The ₦2,000 legacy scholarship (learners who joined before the year-end cohort) carries no VAT.
+ *
+ * VAT is OFF unless NEXT_PUBLIC_VAT_RATE is set at build time (e.g. 0.075), matching VAT_RATE on the
+ * backend. Set both together.
  */
 const PERCENT = 0.015;
 const FLAT = 100;
 const FLAT_FROM = 2500;
 const CAP = 2000;
-export const VAT_RATE = 0.075;
+export const NIGERIAN_VAT_RATE = 0.075;
+
+function vatRateFromEnv(raw: string | undefined): number {
+  if (raw === undefined || raw.trim() === "") return 0;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 && value <= 0.5 ? value : 0;
+}
+
+/** The VAT rate this site shows: 0 (off) unless NEXT_PUBLIC_VAT_RATE is set. */
+export const VAT_RATE = vatRateFromEnv(process.env.NEXT_PUBLIC_VAT_RATE);
+/** Whether VAT is charged at all right now. */
+export const VAT_ON = VAT_RATE > 0;
 
 export interface Breakdown {
   price: number;
@@ -42,9 +56,9 @@ export function withPaystackFee(price: number): number {
 }
 
 /** Price + VAT (when it applies) + Paystack fee. */
-export function chargeFor(price: number, options: { vat: boolean }): Breakdown {
+export function chargeFor(price: number, options: { vat: boolean; rate?: number }): Breakdown {
   if (!(price > 0)) return { price: 0, vat: 0, vatRate: 0, fee: 0, total: 0 };
-  const rate = options.vat ? VAT_RATE : 0;
+  const rate = options.vat ? options.rate ?? VAT_RATE : 0;
   const vat = rate > 0 ? Math.round(toKobo(price) * rate) / 100 : 0;
   const netKobo = toKobo(price) + toKobo(vat);
   const feeKobo = toKobo(paystackFee(netKobo / 100));

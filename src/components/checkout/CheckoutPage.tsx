@@ -8,7 +8,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/utils";
-import { chargeFor, nairaExact, type Breakdown } from "@/lib/paystack-fee";
+import { chargeFor, nairaExact, VAT_ON, type Breakdown } from "@/lib/paystack-fee";
 import { track } from "@/lib/analytics";
 import { formatShortDate, type Offer } from "@/lib/offer";
 import { CouponBox } from "@/components/checkout/CouponBox";
@@ -313,8 +313,8 @@ export function CheckoutPage() {
             {isSubscriptionCheckout && selectedPlan && (
               <p className="mt-2 text-sm text-neutral-700">
                 {monthByMonth
-                  ? `This pays for one ${selectedPlan.interval === "monthly" ? "month" : "year"}. Pay ${nairaExact(total)} (including VAT where it applies and the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} the same way until you finish; we'll remind you a few days before it's due`
-                  : `Then ${nairaExact(total)} (including VAT where it applies and the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} from your card until you finish${startsLater ? `, starting a month after your programme opens` : ""}`}
+                  ? `This pays for one ${selectedPlan.interval === "monthly" ? "month" : "year"}. Pay ${nairaExact(total)} (including ${vat > 0 ? "VAT and " : ""}the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} the same way until you finish; we'll remind you a few days before it's due`
+                  : `Then ${nairaExact(total)} (including ${vat > 0 ? "VAT and " : ""}the Paystack fee) each ${selectedPlan.interval === "monthly" ? "month" : "year"} from your card until you finish${startsLater ? `, starting a month after your programme opens` : ""}`}
                 {scholarshipMonthly ? ` (${planPhrase()} at about ${site.programme.weeklyHours} hours a week)` : ""}. Cancel anytime from your dashboard. Covers this programme only.
               </p>
             )}
@@ -345,7 +345,7 @@ export function CheckoutPage() {
                     <input type="radio" name="purchaseType" value="course" checked={purchaseType === "course"} onChange={() => setPurchaseType("course")} className="mt-1 h-4 w-4 text-primary-800" />
                     <span>
                       <span className="block font-semibold text-neutral-900">One-time payment</span>
-                      <span className="mt-1 block text-sm text-neutral-600">{formatPrice(offer?.effectivePrice ?? 0)} plus VAT and Paystack&apos;s fee{offer?.standardCharge ? ` (${nairaExact(offer.standardCharge.total)} in all)` : ""} · {planPhrase()}</span>
+                      <span className="mt-1 block text-sm text-neutral-600">{formatPrice(offer?.effectivePrice ?? 0)} plus {(offer?.standardCharge?.vat ?? 0) > 0 ? "VAT and " : ""}Paystack&apos;s fee{offer?.standardCharge ? ` (${nairaExact(offer.standardCharge.total)} in all)` : ""} · {planPhrase()}</span>
                     </span>
                   </label>
                   {plans.map((plan) => (
@@ -363,7 +363,7 @@ export function CheckoutPage() {
                       />
                       <span>
                         <span className="block font-semibold text-neutral-900">{plan.name}</span>
-                        <span className="mt-1 block text-sm text-neutral-600">{formatPrice(plan.price)} / {plan.interval === "monthly" ? "month" : "year"} plus VAT and Paystack&apos;s fee ({nairaExact(chargeFor(plan.price, { vat: true }).total)} in all) · this programme only</span>
+                        <span className="mt-1 block text-sm text-neutral-600">{formatPrice(plan.price)} / {plan.interval === "monthly" ? "month" : "year"} plus {VAT_ON ? "VAT and " : ""}Paystack&apos;s fee ({nairaExact(chargeFor(plan.price, { vat: true }).total)} in all) · this programme only</span>
                       </span>
                     </label>
                   ))}

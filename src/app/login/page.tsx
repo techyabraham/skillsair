@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Sign In",
   description: "Sign in to your SkillsAir account to access your courses.",
 };

@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { Section } from "@/components/marketing/Section";
 import { FAQAccordion } from "@/components/marketing/FAQAccordion";
 import { SchoolIcon, shortSchoolName } from "@/components/marketing/SchoolIcon";
 import { FounderNote, HowItWorks, LandingHero, ScholarshipBand, WhySkillsAir } from "@/components/marketing/Landing";
 import { getSchools, type SchoolSummary } from "@/lib/catalog";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbNode, graph, itemListNode, webPageNode } from "@/lib/seo/jsonld";
 import { getScholarshipWindow } from "@/lib/scholarship";
 import { formatShortDate } from "@/lib/offer";
 import { faqs } from "@/content/faq";
 import { schoolCopy } from "@/content/schools";
 
-export const metadata: Metadata = {
-  title: "Tech schools: AI, data, design, engineering, security and more",
-  description:
-    "Ten schools, one goal: get you working in tech. Programmes that start from zero and end with a verifiable certificate and internship access. Apply in 60 seconds.",
-  alternates: { canonical: "/schools" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Online Tech Courses in Nigeria: All Schools",
+  description: "Ten schools, one goal: get you working in tech. Programmes that start from zero and end with a verifiable certificate and internship access. Apply in 60 seconds.",
+  path: "/schools",
+});
 
 export const revalidate = 300;
 
@@ -27,8 +29,14 @@ export default async function SchoolsPage() {
   const programmeCount = new Set(open.flatMap((school) => school.programmes.map((programme) => programme.slug))).size;
   const schoolsFaqs = faqs.filter((faq) => ["beginner", "phone", "how-long", "certificate"].includes(faq.id));
 
+  const structuredData = graph(
+    webPageNode({ path: "/schools", name: "SkillsAir schools", description: "Online tech schools for young Africans: AI, data, design, engineering, security and more.", type: "CollectionPage" }),
+    breadcrumbNode("/schools", [{ name: "Schools", path: "/schools" }]),
+    itemListNode("/schools", "SkillsAir schools", schools.map((school) => ({ name: school.name, path: `/schools/${school.slug}` }))),
+  );
   return (
     <>
+      <JsonLd data={structuredData} />
       <LandingHero
         eyebrow="SkillsAir schools"
         title={

@@ -43,6 +43,8 @@ export type FunnelEvent =
   | "pwa_install_prompt_shown"
   | "pwa_install_clicked"
   | "pwa_installed"
+  | "view_guide"
+  | "seo_landing"
   | "pwa_install_dismissed";
 
 const META_EVENTS: Partial<Record<FunnelEvent, string>> = {

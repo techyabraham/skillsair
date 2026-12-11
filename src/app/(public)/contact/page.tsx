@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import Image from "next/image";
 import { Section } from "@/components/marketing/Section";
 import { images, unsplashUrl } from "@/content/images";
 import { ContactForm } from "@/components/marketing/ContactForm";
 import { site, whatsappLink } from "@/content/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact SkillsAir",
-  description: "WhatsApp or email SkillsAir. SKILLS AIR LIMITED, RC 9272398.",
-  alternates: { canonical: "/contact" },
-};
+  description: "WhatsApp Imisi or email SkillsAir, Monday to Saturday, 9am to 6pm (WAT). SKILLS AIR LIMITED, RC 9272398, Osifila Street, Anifowose, Ikeja, Lagos.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
   return (

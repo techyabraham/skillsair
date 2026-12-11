@@ -8,6 +8,7 @@ interface PageProps {
 }
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Order Confirmed",
   description: "Your order has been confirmed.",
 };

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbNode, graph, webPageNode } from "@/lib/seo/jsonld";
 import Image from "next/image";
 import Link from "next/link";
 import { images, unsplashUrl } from "@/content/images";
@@ -10,11 +13,11 @@ import { formatShortDate } from "@/lib/offer";
 import { faqs } from "@/content/faq";
 import { naira, site } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "The Access Scholarship",
+export const metadata: Metadata = pageMetadata({
+  title: "Access Scholarship: Affordable Tech Training",
   description: "How the SkillsAir Access Scholarship works: scholarship windows, the standard fee, certificates and laptop support for certified graduates.",
-  alternates: { canonical: "/scholarship" },
-};
+  path: "/scholarship",
+});
 
 export const revalidate = 300;
 
@@ -26,6 +29,7 @@ export default async function ScholarshipPage() {
   const related = faqs.filter((faq) => ["why-cheap", "after-deadline", "certificate", "cohort", "laptop"].includes(faq.id));
   return (
     <>
+      <JsonLd data={graph(webPageNode({ path: "/scholarship", name: "Access Scholarship: Affordable Tech Training", description: "How the SkillsAir Access Scholarship works: scholarship windows, the standard fee, certificates and laptop support for certified graduates.", type: "WebPage" }), breadcrumbNode("/scholarship", [{ name: "The Access Scholarship", path: "/scholarship" }]))} />
       <Section
         tone="navy"
         level={1}

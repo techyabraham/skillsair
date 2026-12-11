@@ -28,7 +28,6 @@ function GuideCard({ guide }: { guide: GuideSummary }) {
         <span className="mt-2 text-lg font-bold leading-snug text-navy">{guide.title}</span>
         {guide.excerpt && <span className="mt-2 line-clamp-3 text-neutral-600">{guide.excerpt}</span>}
         <span className="mt-auto pt-4 text-sm text-neutral-500">
-          {guide.draft ? "Draft (staging only) · " : ""}
           {date ? `Updated ${formatShortDate(date)}` : ""}
         </span>
       </Link>

@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     modifiedTime: guide.updatedAt,
     noindex: guide.draft,
     ownImage: true,
+    // Long titles, or ones that already name SkillsAir, skip the " | SkillsAir" suffix (≤ 60 in total).
+    absoluteTitle: /SkillsAir/.test(guide.title) || guide.title.length > 48,
   });
 }
 
@@ -83,7 +85,6 @@ export default async function GuidePage({ params }: { params: { slug: string } }
         <div className="container-wide">
           <Breadcrumbs crumbs={crumbs} />
           <header className="mt-6 max-w-3xl">
-            {guide.draft && <p className="mb-4 w-fit rounded-full bg-warning-light px-3 py-1 text-sm font-semibold text-neutral-900">Draft: visible on staging only</p>}
             {school && (
               <Link href={`/schools/${school.slug}`} className="eyebrow hover:underline">
                 {school.name}

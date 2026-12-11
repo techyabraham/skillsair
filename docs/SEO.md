@@ -33,7 +33,7 @@ Strategy and the full rationale: the "SkillsAir SEO Strategy & Implementation Pr
 ## Guides
 
 Guides are `posts` in Studio (Website → Posts). Title ≤ 60 characters, excerpt 140–155 characters (it is the meta description), one or more Schools (the first decides the hub section, the related programmes and the share image label), status Published.
-Staging (`NEXT_PUBLIC_APP_ENV=staging`) also lists drafts, marked "Draft", so a guide can be reviewed on staging.skillsair.com before it goes live. Draft guides are never in the sitemap and are `noindex`.
+Only published posts appear on the site and in the sitemap; review drafts in Studio. The backend's `npm run seed:guides` creates the first eight guides as drafts.
 
 H2 headings in the body become the guide's table of contents (shown when there are 3 or more).
 

@@ -1,11 +1,10 @@
 import { BACKEND_ORIGIN, backendUrl } from "@/lib/backend-api";
 import type { LexicalNode } from "@/lib/cms-pages";
-import { isStagingBuild } from "@/lib/seo/site";
 
 /**
  * Guides (the content hub at /guides) come from the backend `posts` collection, written and
- * published by the team in Studio. The public API returns published posts only. Staging builds
- * also show drafts, so a guide can be read on staging.skillsair.com before it goes live.
+ * published by the team in Studio (Website → Posts). Only published posts are requested, and the
+ * backend shows nothing else to anonymous readers. Review drafts in Studio before publishing.
  */
 
 export interface GuideSchool {
@@ -71,9 +70,7 @@ function mapGuide(value: unknown): Guide | null {
 }
 
 function statusFilter(query: URLSearchParams): void {
-  // Production shows published guides only. Staging previews drafts too (the backend still decides
-  // what an anonymous request may read, so drafts appear there only if the API returns them).
-  if (!isStagingBuild) query.set("where[status][equals]", "published");
+  query.set("where[status][equals]", "published");
 }
 
 async function fetchPosts(query: URLSearchParams): Promise<Raw[] | null> {

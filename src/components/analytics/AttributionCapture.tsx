@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { ATTRIBUTION_COOKIE } from "@/lib/lead-session";
+import { track } from "@/lib/analytics";
+import { searchSource } from "@/lib/seo/referrer";
 
 const MAX_AGE = 90 * 24 * 60 * 60;
 
@@ -11,6 +13,16 @@ const MAX_AGE = 90 * 24 * 60 * 60;
  */
 export function AttributionCapture() {
   useEffect(() => {
+    // Organic search and AI-assistant visits, counted once per browser session.
+    try {
+      const source = searchSource(document.referrer);
+      if (source && !sessionStorage.getItem("sa_seo_landing")) {
+        sessionStorage.setItem("sa_seo_landing", "1");
+        track("seo_landing", { source: source.name, kind: source.kind, path: window.location.pathname.slice(0, 200) });
+      }
+    } catch {
+      // Best effort.
+    }
     try {
       if (document.cookie.split("; ").some((row) => row.startsWith(`${ATTRIBUTION_COOKIE}=`))) return;
       const params = new URLSearchParams(window.location.search);

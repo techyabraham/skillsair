@@ -156,6 +156,41 @@ body {
   .prose-legal blockquote {
     @apply border-l-4 border-neutral-200 pl-4 italic;
   }
+
+  /* Guides (/guides/[slug]): comfortable reading on a phone. */
+  .prose-guide {
+    @apply text-neutral-800 text-[17px] md:text-lg leading-[1.75];
+  }
+  .prose-guide h2 {
+    @apply text-[1.5rem] md:text-[1.875rem] font-heading font-bold leading-[1.2] text-navy mt-12 mb-4;
+  }
+  .prose-guide h3 {
+    @apply text-[1.2rem] md:text-[1.375rem] font-heading font-bold text-navy mt-8 mb-3;
+  }
+  .prose-guide h4 {
+    @apply text-lg font-semibold text-neutral-900 mt-6 mb-2;
+  }
+  .prose-guide p {
+    @apply my-5;
+  }
+  .prose-guide ul {
+    @apply list-disc pl-6 my-5 space-y-2;
+  }
+  .prose-guide ol {
+    @apply list-decimal pl-6 my-5 space-y-2;
+  }
+  .prose-guide a {
+    @apply font-medium text-accent-700 underline underline-offset-2 hover:text-accent-800;
+  }
+  .prose-guide blockquote {
+    @apply my-6 rounded-r-xl border-l-4 border-accent bg-neutral-50 py-3 pl-5 pr-4 text-neutral-700;
+  }
+  .prose-guide hr {
+    @apply my-10 border-neutral-200;
+  }
+  .prose-guide strong {
+    @apply font-semibold text-neutral-900;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

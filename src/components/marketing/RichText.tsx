@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import type { LexicalNode } from "@/lib/cms-pages";
+import { headingId, lexicalText } from "@/lib/guides";
 
 // Lexical text format bit flags.
 const IS_BOLD = 1;
@@ -37,7 +38,9 @@ function renderNode(node: LexicalNode, key: number): React.ReactNode {
       return <p key={key}>{renderChildren(node.children)}</p>;
     case "heading": {
       const tag = node.tag === "h1" || node.tag === "h2" ? "h2" : node.tag === "h3" ? "h3" : "h4";
-      return React.createElement(tag, { key }, renderChildren(node.children));
+      // H2s get an id so a guide's table of contents can link to them.
+      const id = tag === "h2" ? headingId(lexicalText(node)) || undefined : undefined;
+      return React.createElement(tag, { key, id, className: id ? "scroll-mt-24" : undefined }, renderChildren(node.children));
     }
     case "list":
       return node.listType === "number" ? (
@@ -47,6 +50,8 @@ function renderNode(node: LexicalNode, key: number): React.ReactNode {
       );
     case "listitem":
       return <li key={key}>{renderChildren(node.children)}</li>;
+    case "horizontalrule":
+      return <hr key={key} />;
     case "quote":
       return <blockquote key={key}>{renderChildren(node.children)}</blockquote>;
     case "link":
@@ -67,6 +72,6 @@ function renderNode(node: LexicalNode, key: number): React.ReactNode {
 }
 
 /** Renders Lexical rich text from the Payload admin with plain, accessible markup. */
-export function RichText({ root }: { root: LexicalNode | undefined }) {
-  return <div className="prose-legal">{renderChildren(root?.children)}</div>;
+export function RichText({ root, className = "prose-legal" }: { root: LexicalNode | undefined; className?: string }) {
+  return <div className={className}>{renderChildren(root?.children)}</div>;
 }

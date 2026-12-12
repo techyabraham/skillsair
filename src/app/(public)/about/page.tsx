@@ -2,20 +2,39 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Section } from "@/components/marketing/Section";
 import { PrimaryCTA } from "@/components/marketing/PrimaryCTA";
+import Link from "next/link";
 import { isPlaceholder, site } from "@/content/site";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbNode, founderNode, graph, webPageNode } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { ORG_ID } from "@/lib/seo/site";
 
-export const metadata: Metadata = {
-  title: "About SkillsAir",
-  description: "Why Abraham Akinwumi started SkillsAir: quality, job-ready tech training young Africans can afford. SKILLS AIR LIMITED, RC 9272398, Ikeja, Lagos.",
-  alternates: { canonical: "/about" },
-};
+const DESCRIPTION =
+  "Why Abraham Akinwumi started SkillsAir: quality, job-ready tech training young Africans can afford. SKILLS AIR LIMITED, RC 9272398, Ikeja, Lagos.";
+
+/** Commitments the site already keeps in code (verified stories only, verifiable certificates...). */
+const STANDARDS = [
+  { title: "Only verified learner stories", body: "We show a learner's story only once we've verified it. No invented reviews or results." },
+  { title: "Certificates anyone can check", body: "Every SkillsAir certificate has a code that employers can check on our Outcomes page." },
+  { title: "No job guarantees", body: "We open doors to internship openings for certified learners. We never promise a job: your projects and practice do the persuading." },
+  { title: "Prices explained plainly", body: "The FAQ explains the Access Scholarship, the standard fee and the optional certificate fee before you pay anything." },
+];
+
+export const metadata: Metadata = pageMetadata({ title: "About SkillsAir and our founder", description: DESCRIPTION, path: "/about" });
 
 export default function AboutPage() {
   const team = site.team.filter((member) => member.name && !isPlaceholder(member.photo));
   const founderPhoto = isPlaceholder(site.founder.photo) ? null : site.founder.photo;
   return (
     <>
-      <Section tone="navy" level={1}
+      <JsonLd
+        data={graph(
+          { ...webPageNode({ path: "/about", name: "About SkillsAir", description: DESCRIPTION, type: "AboutPage" }), about: { "@id": ORG_ID }, mainEntity: { "@id": ORG_ID } },
+          breadcrumbNode("/about", [{ name: "About", path: "/about" }]),
+          founderNode(),
+        )}
+      />
+      <Section tone="navy" level={1} eyebrow="About SkillsAir"
         title={<>Talent is everywhere in Africa. Access isn&apos;t. We&apos;re fixing that.</>} />
 
       <Section title="Why I started SkillsAir">
@@ -45,6 +64,22 @@ export default function AboutPage() {
           </ul>
         </Section>
       )}
+
+      <Section title="Our standards" intro={<p>What you can hold us to.</p>}>
+        <ul className="grid gap-4 md:grid-cols-2">
+          {STANDARDS.map((item) => (
+            <li key={item.title} className="rounded-2xl border border-neutral-200 p-5">
+              <p className="font-semibold text-navy">{item.title}</p>
+              <p className="mt-2 text-neutral-700">{item.body}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 text-neutral-700">
+          Check a certificate on <Link href="/outcomes" className="font-semibold text-accent-700 hover:underline">Outcomes</Link>, or read the <Link href="/faq" className="font-semibold text-accent-700 hover:underline">FAQ</Link>, our{" "}
+          <Link href="/refunds" className="font-semibold text-accent-700 hover:underline">refund policy</Link> and the{" "}
+          <Link href="/laptop-rules" className="font-semibold text-accent-700 hover:underline">laptop draw rules</Link>.
+        </p>
+      </Section>
 
       <Section tone="muted" title="A registered Nigerian company">
         <dl className="grid gap-4 sm:grid-cols-2">

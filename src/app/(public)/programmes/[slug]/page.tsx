@@ -17,6 +17,13 @@ import { schoolCopy } from "@/content/schools";
 import { getSchools, type SchoolSummary } from "@/lib/catalog";
 import { SchoolIcon } from "@/components/marketing/SchoolIcon";
 import { AtAGlance, HowItWorks, ScholarshipBand, WhySkillsAir } from "@/components/marketing/Landing";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getGuides } from "@/lib/guides";
+import { breadcrumbNode, courseNode, faqNodes, graph, webPageNode } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { absoluteUrl } from "@/lib/seo/site";
+import { firstThatFits } from "@/lib/seo/text";
 
 // Cached and refreshed every 5 minutes (ISR); enrolment state loads client-side.
 export const revalidate = 300;
@@ -25,26 +32,25 @@ export const revalidate = 300;
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const result = await getProgramme(params.slug);
   if (result.status !== "ok") return { title: "Programme" };
-  const { course, metaTitle, metaDescription } = result.programme;
-  const title = metaTitle || (guidedPlanOn ? `${course.title} course in Nigeria: guided ${site.programme.planWeeks}-week plan and certificate` : `${course.title} course in Nigeria, with a verifiable certificate`);
-  const description = metaDescription || course.excerpt.slice(0, 155) || `Learn ${course.title}${guidedPlanOn ? ` with a guided ${site.programme.planWeeks}-week plan` : ""} and earn a verifiable certificate. Apply in 60 seconds.`;
+  const { course, metaTitle, metaDescription: cmsDescription, weeklyHours, phoneFriendly } = result.programme;
+  // Studio's SEO title (lint-checked to ≤ 60 characters) wins. Otherwise the most specific formula
+  // that fits 48 characters, so the whole title stays ≤ 60 once the template adds " | SkillsAir".
+  const title =
+    metaTitle ||
+    firstThatFits([`${course.title} Course Online in Nigeria`, `${course.title} Course in Nigeria`, `${course.title} Course Online`, `${course.title} Course`], 48);
+  const fallback = `Learn ${course.title} online${phoneFriendly ? ", even on your phone" : ""}, about ${weeklyHours} hours a week${guidedPlanOn ? ` on a guided ${site.programme.planWeeks}-week plan` : ""}. Verifiable certificate and internship access. Apply free.`;
+  const description = cmsDescription || (course.excerpt && course.excerpt.length >= 110 ? course.excerpt : fallback);
   // The share image comes from ./opengraph-image.tsx (generated per programme).
-  return {
-    // Programme SEO titles already end "· SkillsAir": skip the layout's " | SkillsAir" suffix for them.
-    title: /SkillsAir\s*$/.test(title) ? { absolute: title } : title,
-    description,
-    alternates: { canonical: `/programmes/${course.slug}` },
-    openGraph: { type: "website", url: `/programmes/${course.slug}`, title, description, siteName: "SkillsAir", locale: "en_NG" },
-    twitter: { card: "summary_large_image", title, description },
-  };
+  // Titles that already name SkillsAir, or are too long for the suffix, skip " | SkillsAir".
+  return pageMetadata({ title, description, path: `/programmes/${course.slug}`, absoluteTitle: /SkillsAir/.test(title) || title.length > 48, ownImage: true });
 }
 
 export default async function ProgrammePage({ params }: { params: { slug: string } }) {
   const result = await getProgramme(params.slug);
   if (result.status === "missing") notFound();
-  if (result.status === "unavailable") {
-    return <Section title="This programme is loading slowly" intro={<p>We couldn&apos;t load it just now. Please refresh in a minute, or message us on WhatsApp.</p>} />;
-  }
+  // Throw rather than render a "loading slowly" page: ISR then keeps serving the last good copy,
+  // and search engines never index an error message as the programme (src/app/(public)/error.tsx).
+  if (result.status === "unavailable") throw new Error("Programme temporarily unavailable");
   const { programme } = result;
   const { course } = programme;
   const scholarship = await getScholarshipWindow();
@@ -53,14 +59,14 @@ export default async function ProgrammePage({ params }: { params: { slug: string
   const copy = schoolCopy(programme.school?.name ?? "");
   const whoFor = programme.whoFor.length ? programme.whoFor : copy.whoFor;
   const projectsList = programme.projects;
-  const schools = await getSchools().catch((): SchoolSummary[] => []);
+  const [schools, guides] = await Promise.all([getSchools().catch((): SchoolSummary[] => []), getGuides()]);
+  const relatedGuides = guides.filter((guide) => guide.schools.some((school) => school.slug === programme.school?.slug)).slice(0, 3);
   const siblings = (schools.find((school) => school.slug === programme.school?.slug)?.programmes ?? []).filter((item) => item.slug !== course.slug).slice(0, 3);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://skillsair.com";
   // Programme-specific questions first, then the general ones that apply to every programme.
   const ownFaqs: FaqItem[] = programme.faq.map((item, index) => ({ id: `programme-${index}`, ...item }));
-  const generalFaqs = faqs.filter((faq) => ["beginner", "phone", "start", "how-long", "certificate", "refunds"].includes(faq.id));
+  const generalFaqs = faqs.filter((faq) => ["beginner", "why-cheap", "phone", "start", "how-long", "certificate", "refunds"].includes(faq.id));
   const programmeFaqs = [...ownFaqs, ...generalFaqs.filter((faq) => !ownFaqs.some((own) => own.question.toLowerCase() === faq.question.toLowerCase()))].slice(0, 10);
-  const pageUrl = `${siteUrl}/programmes/${course.slug}`;
+  const pagePath = `/programmes/${course.slug}`;
   const firstHeading = programme.about.findIndex((block, index) => index > 0 && block.type === "heading");
   const aboutIntro = firstHeading > 0 ? programme.about.slice(0, firstHeading) : programme.about.slice(0, 2);
   const aboutRest = programme.about.slice(aboutIntro.length);
@@ -76,45 +82,37 @@ export default async function ProgrammePage({ params }: { params: { slug: string
     );
   const showSlots = process.env.NODE_ENV !== "production";
 
-  const courseJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Course",
-    name: course.title,
-    description: programme.metaDescription || course.excerpt || course.description.slice(0, 300),
-    url: pageUrl,
-    provider: { "@type": "Organization", name: site.brand, legalName: site.legalName, sameAs: siteUrl },
-    inLanguage: "en-GB",
-    ...(course.outcomes.length ? { teaches: course.outcomes } : {}),
-    ...(course.requirements.length ? { coursePrerequisites: course.requirements } : {}),
-    ...(programme.tools.length ? { about: programme.tools.map((tool) => ({ "@type": "Thing", name: tool })) } : {}),
-    educationalCredentialAwarded: { "@type": "EducationalOccupationalCredential", name: `${course.title} certificate`, credentialCategory: "Certificate" },
-    hasCourseInstance: {
-      "@type": "CourseInstance",
-      courseMode: "online",
-      courseWorkload: `PT${programme.weeklyHours}H`,
-      ...(guidedPlanOn ? { courseSchedule: { "@type": "Schedule", repeatFrequency: "P1W", duration: `P${site.programme.planWeeks}W` } } : {}),
-    },
-  };
-  const faqJsonLd = programmeFaqs.length
-    ? {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: programmeFaqs.map((item) => ({ "@type": "Question", name: item.question, acceptedAnswer: { "@type": "Answer", text: item.answer } })),
-      }
-    : null;
-  const breadcrumbs = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Schools", item: `${siteUrl}/schools` },
-      ...(programme.school ? [{ "@type": "ListItem", position: 2, name: programme.school.name, item: `${siteUrl}/schools/${programme.school.slug}` }] : []),
-      { "@type": "ListItem", position: programme.school ? 3 : 2, name: course.title, item: pageUrl },
-    ],
-  };
+  const crumbs = [
+    { name: "Schools", path: "/schools" },
+    ...(programme.school ? [{ name: programme.school.name, path: `/schools/${programme.school.slug}` }] : []),
+    { name: course.title, path: pagePath },
+  ];
+  const pageDescription = programme.metaDescription || course.excerpt || course.description;
+  const structuredData = graph(
+    webPageNode({ path: pagePath, name: course.title, description: pageDescription, dateModified: programme.updatedAt, about: `${absoluteUrl(pagePath)}#course` }),
+    breadcrumbNode(pagePath, crumbs),
+    courseNode({
+      slug: course.slug,
+      title: course.title,
+      description: pageDescription,
+      outcomes: course.outcomes,
+      requirements: course.requirements,
+      tools: programme.tools,
+      weeklyHours: programme.weeklyHours,
+      durationMonths: programme.durationMonths,
+      planWeeks: guidedPlanOn ? site.programme.planWeeks : null,
+      phoneFriendly: programme.phoneFriendly,
+      schoolName: programme.school?.name ?? null,
+      sections: course.curriculum.map((section) => ({ title: section.title, lessons: section.lessons?.length ?? 0 })),
+      dateModified: programme.updatedAt,
+      imageUrl: course.thumbnail && /^https:\/\//.test(course.thumbnail) ? course.thumbnail : absoluteUrl("/opengraph-image"),
+    }),
+    programmeFaqs.length ? { "@type": "FAQPage", "@id": `${absoluteUrl(pagePath)}#faq`, mainEntity: faqNodes(pagePath, programmeFaqs) } : null,
+  );
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([courseJsonLd, breadcrumbs, ...(faqJsonLd ? [faqJsonLd] : [])]).replace(/</g, "\\u003c") }} />
+      <JsonLd data={structuredData} />
       <TrackEvent event="view_programme" params={{ programme: course.slug }} />
 
       {/* Hero: the promise, the facts and the two actions, on navy over the adire pattern. */}
@@ -122,11 +120,7 @@ export default async function ProgrammePage({ params }: { params: { slug: string
         <AdirePattern opacity={0.45} />
         <div className="container-wide relative grid gap-10 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-14">
           <div className="flex flex-col gap-5">
-            {programme.school && (
-              <Link href={`/schools/${programme.school.slug}`} className="w-fit text-sm font-medium text-neutral-300 hover:text-white hover:underline">
-                ← {programme.school.name}
-              </Link>
-            )}
+            <Breadcrumbs crumbs={crumbs} tone="dark" />
             <p className="eyebrow flex items-center gap-2.5 text-accent-300">
               {programme.school && (
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10 text-white">
@@ -302,9 +296,32 @@ export default async function ProgrammePage({ params }: { params: { slug: string
       <WhySkillsAir />
       <ScholarshipBand isOpen={scholarship.isOpen} closesAt={scholarship.closesAt} applyHref={applyHref} />
 
-      <Section title="Questions">
+      <Section title={`${course.title}: your questions answered`}>
         <div className="max-w-3xl"><FAQAccordion items={programmeFaqs} /></div>
+        {programme.updatedAt && (
+          <p className="mt-8 text-sm text-neutral-500">
+            Programme details last updated <time dateTime={programme.updatedAt}>{formatShortDate(programme.updatedAt)}</time>.
+          </p>
+        )}
       </Section>
+
+      {relatedGuides.length > 0 && (
+        <section className="bg-white pb-16 md:pb-20">
+          <div className="container-wide">
+            <h2 className="text-[1.5rem] font-bold text-navy md:text-[2rem]">Guides for this career</h2>
+            <ul className="mt-6 grid gap-4 md:grid-cols-3">
+              {relatedGuides.map((guide) => (
+                <li key={guide.slug}>
+                  <Link href={`/guides/${guide.slug}`} className="flex h-full flex-col rounded-2xl border border-neutral-200 bg-white p-5 transition-colors hover:border-navy">
+                    <span className="font-bold text-navy">{guide.title}</span>
+                    {guide.excerpt && <span className="mt-2 line-clamp-3 text-sm text-neutral-600">{guide.excerpt}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {siblings.length > 0 && programme.school && (
         <section className="bg-neutral-50 py-16 md:py-20">

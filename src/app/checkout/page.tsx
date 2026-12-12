@@ -4,6 +4,7 @@ import { CheckoutPage } from "@/components/checkout/CheckoutPage";
 import { Header } from "@/components/layout/Header";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Checkout",
   description: "Complete your purchase on SkillsAir.",
 };

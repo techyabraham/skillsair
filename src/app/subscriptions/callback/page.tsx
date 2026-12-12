@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { PaymentCallback } from "@/components/checkout/PaymentCallback";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Confirming subscription",
   description: "Confirm your SkillsAir subscription payment.",
 };

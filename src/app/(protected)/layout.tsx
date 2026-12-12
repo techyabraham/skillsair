@@ -1,4 +1,5 @@
 import React from "react";
+import type { Metadata } from "next";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { Header } from "@/components/layout/Header";
@@ -6,6 +7,9 @@ import { PastDueBanner } from "@/components/dashboard/PastDueBanner";
 import { StartNowBanner } from "@/components/dashboard/StartNowBanner";
 import { LearnerTabBar, TabBarSpacer } from "@/components/layout/LearnerTabBar";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+
+// The learner area is private: never indexed, whatever a page inside sets.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   return (

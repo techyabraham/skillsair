@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { EXPERIMENT_COOKIE, randomAssignments, serialiseAssignments } from "@/lib/experiments";
 import { applyClientIpHeaders, backendUrl, clientIp } from "@/lib/backend-api";
 import { siteOrigin } from "@/lib/site-origin";
+import { isNonProductionHost } from "@/lib/seo/site";
 import {
   REF_COOKIE,
   VISITOR_COOKIE,
@@ -84,11 +85,19 @@ async function handleReferral(req: NextRequest, ref: string): Promise<NextRespon
   return response;
 }
 
-export async function middleware(req: NextRequest) {
+async function route(req: NextRequest): Promise<NextResponse> {
   const ref = findRef(req.nextUrl);
   if (ref !== null) return handleReferral(req, ref);
   if (req.nextUrl.pathname === "/") return assignExperiment(req);
   return NextResponse.next();
+}
+
+export async function middleware(req: NextRequest) {
+  const response = await route(req);
+  // Staging, preview and Coolify-generated hosts are never indexed, even when they run a
+  // production build (belt and braces with NEXT_PUBLIC_APP_ENV=staging).
+  if (isNonProductionHost(req.headers.get("x-forwarded-host") ?? req.headers.get("host"))) response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return response;
 }
 
 export const config = {

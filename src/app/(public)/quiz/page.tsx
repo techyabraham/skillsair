@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { CareerQuiz } from "@/components/quiz/CareerQuiz";
 import { CareerQuizV2 } from "@/components/quiz/CareerQuizV2";
 import { getSchools, type SchoolSummary } from "@/lib/catalog";
 
-export const metadata: Metadata = {
-  title: "Career Match quiz: find your tech career in 3 minutes",
+export const metadata: Metadata = pageMetadata({
+  title: "Tech Career Quiz: Find Your Match in 3 Minutes",
   description: "15 quick taps to see which tech career fits you, with your top 3 matches and strengths. Free, and you get your scholarship offer too.",
-  alternates: { canonical: "/quiz" },
-};
+  path: "/quiz",
+});
 
 export const revalidate = 300;
 

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbNode, graph, webPageNode } from "@/lib/seo/jsonld";
 import Image from "next/image";
 import { Section } from "@/components/marketing/Section";
 import { PrimaryCTA } from "@/components/marketing/PrimaryCTA";
@@ -8,11 +11,11 @@ import { StoryCard } from "@/components/marketing/StoryCard";
 import { proof, verifiedOnly } from "@/content/proof";
 import { guidedPlanOn, site } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "Certificate and internship access",
+export const metadata: Metadata = pageMetadata({
+  title: "Certificate and Internship Access",
   description: "How SkillsAir works after you finish: a verifiable certificate, then access to internship openings from partner firms. No job guarantees, just an honest pathway.",
-  alternates: { canonical: "/outcomes" },
-};
+  path: "/outcomes",
+});
 
 export default function OutcomesPage() {
   const partners = verifiedOnly(proof.partners);
@@ -20,6 +23,7 @@ export default function OutcomesPage() {
   const stats = verifiedOnly(proof.stats);
   return (
     <>
+      <JsonLd data={graph(webPageNode({ path: "/outcomes", name: "Certificate and Internship Access", description: "How SkillsAir works after you finish: a verifiable certificate, then access to internship openings from partner firms. No job guarantees, just an honest pathway.", type: "WebPage" }), breadcrumbNode("/outcomes", [{ name: "Certificate and internship access", path: "/outcomes" }]))} />
       <Section
         level={1}
         title={<>From certificate to internship access</>}

@@ -1,30 +1,62 @@
 import type { MetadataRoute } from "next";
 import { getSchools } from "@/lib/catalog";
-
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://skillsair.com";
+import { getGuides } from "@/lib/guides";
+import { SITE_URL, isStagingBuild } from "@/lib/seo/site";
 
 export const revalidate = 3600;
 
+/**
+ * Last real content change of each static page. Update a date when that page's copy changes:
+ * a lastmod that changes on every build teaches search engines to ignore it.
+ * (priority and changefreq are left out: Google ignores both.)
+ */
+const STATIC_PAGES: Array<{ path: string; updated: string }> = [
+  { path: "", updated: "2026-12-11" },
+  { path: "/schools", updated: "2026-12-11" },
+  { path: "/scholarship", updated: "2026-12-11" },
+  { path: "/learn-on-your-phone", updated: "2026-12-11" },
+  { path: "/outcomes", updated: "2026-12-11" },
+  { path: "/about", updated: "2026-12-11" },
+  { path: "/faq", updated: "2026-12-11" },
+  { path: "/contact", updated: "2026-12-11" },
+  { path: "/quiz", updated: "2026-12-11" },
+  { path: "/privacy", updated: "2026-12-11" },
+  { path: "/terms", updated: "2026-12-11" },
+  { path: "/refunds", updated: "2026-12-11" },
+  { path: "/cookies", updated: "2026-12-11" },
+  { path: "/laptop-rules", updated: "2026-12-11" },
+];
+
+const dateOf = (value: string | null | undefined) => (value && !Number.isNaN(Date.parse(value)) ? new Date(value) : null);
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-  const staticPaths = ["", "/schools", "/scholarship", "/outcomes", "/about", "/faq", "/contact", "/quiz", "/privacy", "/terms", "/refunds", "/cookies", "/laptop-rules"];
-  const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
-    url: `${SITE}${path}`,
-    lastModified: now,
-    changeFrequency: path === "" ? "daily" : "weekly",
-    priority: path === "" ? 1 : 0.7,
-  }));
-  const schools = await getSchools().catch(() => []);
+  if (isStagingBuild) return [];
+  const entries: MetadataRoute.Sitemap = STATIC_PAGES.map((page) => ({ url: `${SITE_URL}${page.path || "/"}`, lastModified: new Date(page.updated) }));
+
+  const [schools, guides] = await Promise.all([getSchools().catch(() => []), getGuides()]);
   const listed = new Set<string>();
-  const dateOf = (value: string | null) => (value && !Number.isNaN(Date.parse(value)) ? new Date(value) : null);
   for (const school of schools) {
     // A school page changes when one of its programmes does.
-    const latest = school.programmes.map((programme) => dateOf(programme.updatedAt)).filter((date): date is Date => Boolean(date)).sort((a, b) => b.getTime() - a.getTime())[0];
-    entries.push({ url: `${SITE}/schools/${school.slug}`, lastModified: latest ?? now, changeFrequency: "weekly", priority: 0.8 });
+    const latest = school.programmes
+      .map((programme) => dateOf(programme.updatedAt))
+      .filter((date): date is Date => Boolean(date))
+      .sort((a, b) => b.getTime() - a.getTime())[0];
+    entries.push({ url: `${SITE_URL}/schools/${school.slug}`, ...(latest ? { lastModified: latest } : {}) });
     for (const programme of school.programmes) {
       if (listed.has(programme.slug)) continue;
       listed.add(programme.slug);
-      entries.push({ url: `${SITE}/programmes/${programme.slug}`, lastModified: dateOf(programme.updatedAt) ?? now, changeFrequency: "weekly", priority: 0.9 });
+      const updated = dateOf(programme.updatedAt);
+      entries.push({ url: `${SITE_URL}/programmes/${programme.slug}`, ...(updated ? { lastModified: updated } : {}) });
+    }
+  }
+
+  const published = guides.filter((guide) => !guide.draft);
+  if (published.length) {
+    const newest = published.map((guide) => dateOf(guide.updatedAt)).filter((date): date is Date => Boolean(date)).sort((a, b) => b.getTime() - a.getTime())[0];
+    entries.push({ url: `${SITE_URL}/guides`, ...(newest ? { lastModified: newest } : {}) });
+    for (const guide of published) {
+      const updated = dateOf(guide.updatedAt || guide.publishedAt);
+      entries.push({ url: `${SITE_URL}/guides/${guide.slug}`, ...(updated ? { lastModified: updated } : {}) });
     }
   }
   return entries;

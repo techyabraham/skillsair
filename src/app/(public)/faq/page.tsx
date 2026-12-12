@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo/metadata";
 import { Section } from "@/components/marketing/Section";
 import { FAQAccordion } from "@/components/marketing/FAQAccordion";
 import { PrimaryCTA } from "@/components/marketing/PrimaryCTA";
 import { WhatsAppTextLink } from "@/components/marketing/WhatsAppButton";
 import { faqs } from "@/content/faq";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbNode, faqNodes, graph, webPageNode } from "@/lib/seo/jsonld";
 
-export const metadata: Metadata = {
-  title: "FAQ: price, phone learning, certificates and internships",
+export const metadata: Metadata = pageMetadata({
+  title: "FAQ: Price, Phone Learning and Certificates",
   description: "Why is the scholarship so much cheaper? Can I learn on my phone? Will you get me a job? Straight answers about SkillsAir.",
-  alternates: { canonical: "/faq" },
-};
+  path: "/faq",
+});
 
 const GROUPS: Array<{ title: string; ids: string[] }> = [
   { title: "Price and trust", ids: ["why-cheap", "legit", "after-deadline", "someone-else-pays", "debited", "refunds"] },
@@ -18,14 +21,15 @@ const GROUPS: Array<{ title: string; ids: string[] }> = [
 ];
 
 export default function FaqPage() {
-  const faqJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })),
-  };
+  // Every question in the markup is on the page (GROUPS covers them all).
+  const shown = faqs.filter((faq) => GROUPS.some((group) => group.ids.includes(faq.id)));
+  const structuredData = graph(
+    { ...webPageNode({ path: "/faq", name: "SkillsAir FAQ", description: "Straight answers about SkillsAir: price, phone learning, certificates and internships.", type: "FAQPage" }), mainEntity: faqNodes("/faq", shown) },
+    breadcrumbNode("/faq", [{ name: "FAQ", path: "/faq" }]),
+  );
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <JsonLd data={structuredData} />
       <Section level={1}
         title={<>Questions, answered straight</>} intro={<p>If yours isn&apos;t here, ask us on WhatsApp. A real person reads every message.</p>}>
         <div className="max-w-3xl space-y-10">

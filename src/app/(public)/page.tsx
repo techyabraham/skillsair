@@ -18,9 +18,13 @@ import { getSchools, type SchoolSummary } from "@/lib/catalog";
 import { getScholarshipWindow } from "@/lib/scholarship";
 import { formatShortDate } from "@/lib/offer";
 import { CTA_LABELS, EXPERIMENT_COOKIE, parseAssignments } from "@/lib/experiments";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { faqNodes, graph, itemListNode, webPageNode } from "@/lib/seo/jsonld";
+import { ORG_ID, absoluteUrl } from "@/lib/seo/site";
 
 export const metadata: Metadata = {
-  title: { absolute: "SkillsAir: Affordable, job-ready tech training for young Africans" },
+  // ≤ 60 characters; the description and share image come from the root layout.
+  title: { absolute: "SkillsAir: Affordable Tech Training for Young Africans" },
   alternates: { canonical: "/" },
 };
 
@@ -50,20 +54,17 @@ export default async function HomePage({ searchParams }: { searchParams: { utm_c
     ? `${adSchool.name}: ${adSchool.oneLiner} ${planSentence()}, ending with a verifiable certificate and internship access.`
     : `Job-ready training in Cyber Security, AI, data, design, engineering, ethical hacking, marketing and more. ${guidedPlanOn ? `Follow a guided ${site.programme.planWeeks}-week plan` : `Finish in about ${site.programme.planWeeks} weeks`} at about ${site.programme.weeklyHours} hours a week, earn a verifiable certificate, and unlock internship openings from our partner firms.`;
 
-  const organisationJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "EducationalOrganization",
-    name: site.brand,
-    legalName: site.legalName,
-    url: process.env.NEXT_PUBLIC_SITE_URL || "https://skillsair.com",
-    email: site.supportEmail,
-    telephone: site.whatsapp.e164,
-    sameAs: site.social.map((link) => link.href),
-  };
+  // The organisation itself is published site-wide from the root layout; the home page adds
+  // itself, its school list and the questions it shows.
+  const structuredData = graph(
+    { ...webPageNode({ path: "/", name: "SkillsAir: Affordable Tech Training for Young Africans", description: site.promise, breadcrumb: false }), about: { "@id": ORG_ID } },
+    schools.length ? itemListNode("/", "SkillsAir schools", schools.map((school) => ({ name: school.name, path: `/schools/${school.slug}` }))) : null,
+    teaser.length ? { "@type": "FAQPage", "@id": `${absoluteUrl("/")}#faq`, mainEntity: faqNodes("/", teaser) } : null,
+  );
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organisationJsonLd) }} />
+      <JsonLd data={structuredData} />
       <TrackEvent event="experiment_variant" params={{ cta: experiments.cta }} />
 
       {/* Hero: centred on navy over the adire pattern. */}

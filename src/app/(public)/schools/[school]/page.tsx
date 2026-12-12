@@ -14,6 +14,30 @@ import { faqs } from "@/content/faq";
 import { site } from "@/content/site";
 import { schoolCopy, schoolRoles } from "@/content/schools";
 import { cn } from "@/lib/utils";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbNode, faqNodes, graph, itemListNode, webPageNode } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/metadata";
+import { absoluteUrl } from "@/lib/seo/site";
+import { firstThatFits } from "@/lib/seo/text";
+
+/** What people actually type into search for each school (used in the page title). */
+const SEARCH_TOPIC: Record<string, string> = {
+  ai: "AI",
+  contentcreation: "Content Creation",
+  data: "Data Analysis",
+  design: "UI/UX and Graphic Design",
+  engineering: "Software Engineering",
+  nocodedevelopment: "No-Code Development",
+  products: "Product Management",
+  salesandmarketing: "Digital Marketing",
+  security: "Cybersecurity",
+  smartphonecreators: "Smartphone Content Creation",
+};
+
+function schoolTitle(name: string): string {
+  const topic = SEARCH_TOPIC[shortSchoolName(name).toLowerCase().replace(/[^a-z]/g, "")] ?? shortSchoolName(name);
+  return firstThatFits([`${topic} Courses Online in Nigeria`, `${topic} Courses in Nigeria`, `${topic} Courses Online`, name], 48);
+}
 
 export const revalidate = 300;
 
@@ -26,12 +50,14 @@ export async function generateMetadata({ params }: { params: { school: string } 
   const { school } = await findSchool(params.school).catch(() => ({ school: null }));
   if (!school) return { title: "School not found" };
   const copy = schoolCopy(school.name);
-  return {
-    title: `${school.name}: ${copy.headline}`,
-    description: `${copy.pitch} Starts from zero, with a verifiable certificate and internship access. Apply in 60 seconds.`.slice(0, 300),
-    alternates: { canonical: `/schools/${school.slug}` },
-    openGraph: { title: `${school.name} · SkillsAir`, description: copy.headline },
-  };
+  const count = school.programmes.length;
+  const lead = count ? `${count} online programme${count === 1 ? "" : "s"}, starting from zero.` : "Programmes opening soon.";
+  return pageMetadata({
+    title: schoolTitle(school.name),
+    description: `${school.name}: ${copy.headline}. ${lead} Verifiable certificate and internship access. Apply free.`,
+    path: `/schools/${school.slug}`,
+    ownImage: true,
+  });
 }
 
 function OtherSchools({ schools, current }: { schools: SchoolSummary[]; current: string }) {
@@ -69,7 +95,8 @@ export default async function SchoolPage({ params }: { params: { school: string 
   try {
     found = await findSchool(params.school);
   } catch {
-    return <Section title="This school is loading slowly" intro={<p>We couldn&apos;t load it just now. Please refresh in a minute.</p>} />;
+    // A 5xx keeps the cached copy and keeps error text out of search (src/app/(public)/error.tsx).
+    throw new Error("School temporarily unavailable");
   }
   const { school, schools } = found;
   if (!school) notFound();
@@ -81,18 +108,17 @@ export default async function SchoolPage({ params }: { params: { school: string 
   const applyHref = `/apply?school=${encodeURIComponent(school.slug)}`;
   const schoolFaqs = faqs.filter((faq) => ["beginner", "phone", "how-long", "job", "certificate", "refunds"].includes(faq.id));
 
-  const breadcrumbs = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Schools", item: `${process.env.NEXT_PUBLIC_SITE_URL || "https://skillsair.com"}/schools` },
-      { "@type": "ListItem", position: 2, name: school.name },
-    ],
-  };
+  const pagePath = `/schools/${school.slug}`;
+  const structuredData = graph(
+    webPageNode({ path: pagePath, name: `${school.name}: ${copy.headline}`, description: copy.pitch, type: "CollectionPage", about: `${absoluteUrl(pagePath)}#list` }),
+    breadcrumbNode(pagePath, [{ name: "Schools", path: "/schools" }, { name: school.name, path: pagePath }]),
+    itemListNode(pagePath, `${school.name} programmes`, school.programmes.map((programme) => ({ name: programme.title, path: `/programmes/${programme.slug}` }))),
+    { "@type": "FAQPage", "@id": `${absoluteUrl(pagePath)}#faq`, mainEntity: faqNodes(pagePath, schoolFaqs) },
+  );
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }} />
+      <JsonLd data={structuredData} />
       <TrackEvent event="view_school" params={{ school: school.slug }} />
 
       <LandingHero

@@ -8,6 +8,8 @@ const columns: Array<{ title: string; links: Array<{ label: string; href: string
     title: "Schools",
     links: [
       { label: "All schools", href: "/schools" },
+      { label: "Learn on your phone", href: "/learn-on-your-phone" },
+      { label: "Career guides", href: "/guides" },
       { label: "Career Match quiz", href: "/quiz" },
       { label: "Scholarship", href: "/scholarship" },
     ],

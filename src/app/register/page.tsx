@@ -5,6 +5,7 @@ import { RegisterForm } from "@/components/auth/RegisterForm";
 import { Logo } from "@/components/ui/Logo";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Create Account",
   description: "Create your SkillsAir account.",
 };

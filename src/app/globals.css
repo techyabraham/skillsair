@@ -255,3 +255,11 @@ video.cue-size-l::cue { font-size: 28px; }
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(105vh) rotate(540deg); opacity: 0.9; }
 }
+
+/* Support chat (src/components/support/SupportChat.tsx): on phones, keep the bubble above the
+   learner tab bar. (The open chat window is full screen on phones, so it needs no change.) */
+@media (max-width: 1023px) {
+  html.sa-chat-raised .woot-widget-bubble {
+    bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
+  }
+}

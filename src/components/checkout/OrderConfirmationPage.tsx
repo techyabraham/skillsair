@@ -6,7 +6,8 @@ import useSWR from "swr";
 import { useSearchParams } from "next/navigation";
 import { Spinner } from "@/components/ui/Spinner";
 import { formatDate, formatPrice } from "@/lib/utils";
-import { site, whatsappLink } from "@/content/site";
+import { site } from "@/content/site";
+import { ChatButton } from "@/components/support/ChatLink";
 import type { Order } from "@/types/order";
 
 interface OrderConfirmationPageProps {
@@ -101,14 +102,13 @@ export function OrderConfirmationPage({ orderId }: OrderConfirmationPageProps) {
               {isCertificateOrder ? "View my certificate" : "Start learning →"}
             </Link>
           ) : failed ? (
-            <a
-              href={whatsappLink(`Hi ${site.advisor.name}, my SkillsAir payment didn't go through. Reference: ${ref}`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-12 items-center justify-center rounded-xl bg-[#075E54] font-semibold text-white"
+            <ChatButton
+              whatsappText={`Hi ${site.advisor.name}, my SkillsAir payment didn't go through. Reference: ${ref}`}
+              attributes={{ payment_reference: String(ref) }}
+              className="flex min-h-12 w-full items-center justify-center rounded-xl bg-primary-800 font-semibold text-white hover:bg-primary-900"
             >
-              Chat with {site.advisor.name} on WhatsApp
-            </a>
+              Chat with {site.advisor.name}
+            </ChatButton>
           ) : (
             <button type="button" onClick={() => void mutate()} className="flex min-h-12 w-full items-center justify-center rounded-xl bg-accent-700 font-semibold text-white hover:bg-accent-800">
               Check again

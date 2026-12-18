@@ -76,7 +76,7 @@ export function PreviewCurriculum({ sections, slug }: { sections: CourseSection[
   }, [lesson, slug]);
 
   if (!sections.length) {
-    return <p className="text-neutral-600">The full curriculum is being finalised. Message us on WhatsApp for the outline.</p>;
+    return <p className="text-neutral-600">The full curriculum is being finalised. Chat with Imisi for the outline.</p>;
   }
 
   return (

@@ -2,14 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { whatsappLink } from "@/content/site";
-
-/** Opens the "Chat with Imisi" support chat; falls back to WhatsApp if the chat hasn't loaded. */
-function openChat() {
-  const chat = (window as unknown as { $chatwoot?: { toggle(state?: "open" | "close"): void } }).$chatwoot;
-  if (chat) chat.toggle("open");
-  else window.open(whatsappLink(), "_blank", "noopener,noreferrer");
-}
+import { ChatIcon, openImisiChat } from "@/components/support/ChatLink";
 
 /** Phones only: after 30% of the page, a bottom bar with the one primary action and the chat. */
 export function StickyMobileCTA({ href = "/apply", label = "Apply for a scholarship seat →" }: { href?: string; label?: string } = {}) {
@@ -42,14 +35,12 @@ export function StickyMobileCTA({ href = "/apply", label = "Apply for a scholars
         </Link>
         <button
           type="button"
-          onClick={openChat}
+          onClick={() => openImisiChat()}
           tabIndex={visible ? 0 : -1}
           aria-label="Chat with Imisi"
           className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-800 text-white"
         >
-          <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-          </svg>
+          <ChatIcon className="h-6 w-6" />
         </button>
       </div>
     </div>

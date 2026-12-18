@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
-import { site, whatsappLink } from "@/content/site";
+import { site } from "@/content/site";
+import { ChatButton } from "@/components/support/ChatLink";
 
 const columns: Array<{ title: string; links: Array<{ label: string; href: string; external?: boolean }> }> = [
   {
@@ -46,10 +47,10 @@ export function Footer() {
             <Logo variant="on-dark" size="md" />
             <p className="max-w-[360px]">{site.promise}</p>
             <p>
-              <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="text-neutral-300 hover:text-white">
-                WhatsApp {site.whatsapp.display}
-              </a>{" "}
-              ({site.advisor.hoursShort})
+              <ChatButton className="text-left text-neutral-300 underline-offset-2 hover:text-white hover:underline">
+                Chat with {site.advisor.name}
+              </ChatButton>{" "}
+              (any time)
               <br />
               <a href={`mailto:${site.supportEmail}`} className="text-neutral-300 hover:text-white">
                 {site.supportEmail}

@@ -9,7 +9,7 @@ import { OfferPriceBlock } from "@/components/marketing/OfferPriceBlock";
 import { GuaranteeBox } from "@/components/marketing/GuaranteeBox";
 import { RequirementsList } from "@/components/marketing/RequirementsList";
 import { FAQAccordion } from "@/components/marketing/FAQAccordion";
-import { WhatsAppTextLink } from "@/components/marketing/WhatsAppButton";
+import { ChatTextLink } from "@/components/support/ChatLink";
 import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { WaitlistButton } from "@/components/apply/WaitlistButton";
 import { OfferCouponBox } from "@/components/apply/OfferCouponBox";
@@ -35,7 +35,7 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <h1 className="text-2xl font-heading font-bold text-neutral-900">We couldn&apos;t load your offer just now</h1>
         <p className="mt-3 text-neutral-600">Your application is saved. Refresh in a minute, or message {site.advisor.name} and we&apos;ll send it to you.</p>
-        <div className="mt-6 flex justify-center"><WhatsAppTextLink /></div>
+        <div className="mt-6 flex justify-center"><ChatTextLink /></div>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
     {
       id: "debited",
       question: "What if I'm debited and it fails?",
-      answer: `Banks normally reverse failed payments automatically. If yours hasn't, send your payment reference to ${site.advisor.name} on WhatsApp (${site.whatsapp.display}) and we'll resolve it within 24 hours.`,
+      answer: `Banks normally reverse failed payments automatically. If yours hasn't, send your payment reference to ${site.advisor.name} in the chat (bottom right) and we'll resolve it within 24 hours.`,
     },
     {
       id: "start",
@@ -189,7 +189,7 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
       <section className="mt-8 space-y-4">
         {scholarshipNotReady ? (
           <p className="rounded-xl border border-warning/40 bg-warning-light p-4 text-neutral-800">
-            Monthly billing for {offer.programme} is being set up. Message {site.advisor.name} on WhatsApp and we&apos;ll hold your {naira(offer.price)}-a-month seat.
+            Monthly billing for {offer.programme} is being set up. Chat with {site.advisor.name} and we&apos;ll hold your {naira(offer.price)}-a-month seat.
           </p>
         ) : monthly ? (
           <>
@@ -209,7 +209,7 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
           </>
         )}
         <div className="flex justify-center">
-          <WhatsAppTextLink />
+          <ChatTextLink />
         </div>
         <p className="text-center text-sm text-neutral-600">
           {monthly

@@ -3,7 +3,8 @@ import { pageMetadata } from "@/lib/seo/metadata";
 import { Section } from "@/components/marketing/Section";
 import { FAQAccordion } from "@/components/marketing/FAQAccordion";
 import { PrimaryCTA } from "@/components/marketing/PrimaryCTA";
-import { WhatsAppTextLink } from "@/components/marketing/WhatsAppButton";
+import { ChatTextLink } from "@/components/support/ChatLink";
+import { site } from "@/content/site";
 import { faqs } from "@/content/faq";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbNode, faqNodes, graph, webPageNode } from "@/lib/seo/jsonld";
@@ -31,7 +32,7 @@ export default function FaqPage() {
     <>
       <JsonLd data={structuredData} />
       <Section level={1}
-        title={<>Questions, answered straight</>} intro={<p>If yours isn&apos;t here, ask us on WhatsApp. A real person reads every message.</p>}>
+        title={<>Questions, answered straight</>} intro={<p>If yours isn&apos;t here, ask {site.advisor.name} in the chat. You&apos;ll get an answer straight away, day or night.</p>}>
         <div className="max-w-3xl space-y-10">
           {GROUPS.map((group) => (
             <div key={group.title}>
@@ -41,7 +42,7 @@ export default function FaqPage() {
           ))}
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <PrimaryCTA href="/apply" block>Apply for a scholarship seat →</PrimaryCTA>
-            <WhatsAppTextLink />
+            <ChatTextLink />
           </div>
         </div>
       </Section>

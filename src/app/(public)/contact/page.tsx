@@ -4,26 +4,25 @@ import Image from "next/image";
 import { Section } from "@/components/marketing/Section";
 import { images, unsplashUrl } from "@/content/images";
 import { ContactForm } from "@/components/marketing/ContactForm";
-import { site, whatsappLink } from "@/content/site";
+import { site } from "@/content/site";
+import { ChatButton } from "@/components/support/ChatLink";
 
 export const metadata: Metadata = pageMetadata({
   title: "Contact SkillsAir",
-  description: "WhatsApp Imisi or email SkillsAir, Monday to Saturday, 9am to 6pm (WAT). SKILLS AIR LIMITED, RC 9272398, Osifila Street, Anifowose, Ikeja, Lagos.",
+  description: "Chat with Imisi any time, or email SkillsAir. SKILLS AIR LIMITED, RC 9272398, Osifila Street, Anifowose, Ikeja, Lagos.",
   path: "/contact",
 });
 
 export default function ContactPage() {
   return (
     <Section level={1}
-        title={<>Talk to us</>} intro={<p>The fastest way to reach us is WhatsApp. {site.advisor.name} replies {site.advisor.hours}.</p>}>
+        title={<>Talk to us</>} intro={<p>The fastest way to reach us is the chat. {site.advisor.name} answers straight away, day or night, and our team joins in {site.advisor.hours}.</p>}>
       <div className="grid gap-10 lg:grid-cols-2">
         <dl className="space-y-6">
           <div>
-            <dt className="text-sm font-semibold uppercase tracking-wider text-neutral-500">WhatsApp</dt>
+            <dt className="text-sm font-semibold uppercase tracking-wider text-neutral-500">Chat</dt>
             <dd className="mt-1 text-lg">
-              <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary-800 underline underline-offset-2">
-                {site.whatsapp.display}
-              </a>
+              <ChatButton className="font-semibold text-primary-800 underline underline-offset-2">Chat with {site.advisor.name}</ChatButton>
             </dd>
           </div>
           <div>

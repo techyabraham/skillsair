@@ -34,7 +34,7 @@ export function RequirementsList({
           ))}
         </ul>
       ) : (
-        <p className="text-neutral-600">Start on your phone or laptop. Ask us on WhatsApp if you&apos;re unsure what you&apos;ll need.</p>
+        <p className="text-neutral-600">Start on your phone or laptop. Ask Imisi in the chat if you&apos;re unsure what you&apos;ll need.</p>
       )}
       {phoneOnlyWarning && !phoneFriendly && (
         <div className="mt-4 rounded-xl border border-warning/40 bg-warning-light p-4 text-neutral-800">

@@ -435,7 +435,7 @@ export function CheckoutPage() {
               )}
               {/*
               <p>
-                <strong className="text-neutral-900">Debited but it failed?</strong> Banks normally reverse failed payments automatically. If yours hasn&apos;t, send your reference to {site.advisor.name} on WhatsApp ({site.whatsapp.display}) and we&apos;ll resolve it within {site.failedPaymentResolutionHours} hours.
+                <strong className="text-neutral-900">Debited but it failed?</strong> Banks normally reverse failed payments automatically. If yours hasn&apos;t, send your reference to {site.advisor.name} in the chat and we&apos;ll resolve it within {site.failedPaymentResolutionHours} hours.
               </p>
               */}
               <p>

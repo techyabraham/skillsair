@@ -13,7 +13,8 @@ import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { images, unsplashUrl } from "@/content/images";
 import { faqs, homeFaqIds } from "@/content/faq";
 import { proof, verifiedOnly } from "@/content/proof";
-import { guidedPlanOn, planSentence, site, whatsappLink } from "@/content/site";
+import { guidedPlanOn, planSentence, site } from "@/content/site";
+import { ChatButton } from "@/components/support/ChatLink";
 import { getSchools, type SchoolSummary } from "@/lib/catalog";
 import { getScholarshipWindow } from "@/lib/scholarship";
 import { formatShortDate } from "@/lib/offer";
@@ -253,9 +254,9 @@ export default async function HomePage({ searchParams }: { searchParams: { utm_c
           <PrimaryCTA href="/apply" block className="min-h-14 px-8 text-[17px]">
             Apply for a scholarship seat →
           </PrimaryCTA>
-          <a href={whatsappLink()} target="_blank" rel="noopener noreferrer" className="text-[15px] font-semibold text-navy underline underline-offset-4 hover:text-primary-800">
-            Or chat with {site.advisor.name} on WhatsApp first
-          </a>
+          <ChatButton className="text-[15px] font-semibold text-navy underline underline-offset-4 hover:text-primary-800">
+            Or chat with {site.advisor.name} first
+          </ChatButton>
         </div>
       </section>
     </>

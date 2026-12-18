@@ -44,7 +44,7 @@ export const faqs: FaqItem[] = [
     id: "legit",
     question: "Is SkillsAir legit?",
     answer:
-      "Yes. SkillsAir is run by SKILLS AIR LIMITED, registered with the Corporate Affairs Commission (RC 9272398). Payments go through Paystack. You can WhatsApp us on +234 818 212 6524 or email hello@skillsair.com.",
+      "Yes. SkillsAir is run by SKILLS AIR LIMITED, registered with the Corporate Affairs Commission (RC 9272398). Payments go through Paystack. You can chat with Imisi on this site any time, or email hello@skillsair.com.",
   },
   {
     id: "job",
@@ -74,7 +74,7 @@ export const faqs: FaqItem[] = [
     id: "debited",
     question: "What if I'm debited but the payment fails?",
     answer:
-      "Banks usually reverse failed payments automatically. If yours hasn't, send your reference to Imisi on WhatsApp and we'll resolve it within 24 hours.",
+      "Banks usually reverse failed payments automatically. If yours hasn't, send your reference to Imisi in the chat and we'll resolve it within 24 hours.",
   },
   {
     id: "refunds",

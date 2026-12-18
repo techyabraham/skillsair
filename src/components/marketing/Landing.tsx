@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 import { AdirePattern } from "@/components/marketing/AdirePattern";
 import { PrimaryCTA } from "@/components/marketing/PrimaryCTA";
 import { formatShortDate } from "@/lib/offer";
-import { guidedPlanOn, planPhrase, site, whatsappLink } from "@/content/site";
+import { guidedPlanOn, planPhrase, site } from "@/content/site";
+import { ChatButton } from "@/components/support/ChatLink";
 import { cn } from "@/lib/utils";
 
 /**
@@ -111,8 +112,8 @@ const WHY = [
     icon: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" /></>,
   },
   {
-    title: "A real person on WhatsApp",
-    body: `${site.advisor.name} answers your questions, ${site.advisor.hoursShort}. No bots pretending to be people.`,
+    title: "Help whenever you need it",
+    body: `Chat with ${site.advisor.name} any time, day or night, and get an answer straight away. Our team steps in whenever you need them.`,
     icon: <path d="M20 12a8 8 0 0 1-11.8 7L4 20l1-4.2A8 8 0 1 1 20 12Z" />,
   },
   {
@@ -216,7 +217,7 @@ export function FounderNote() {
           &ldquo;{site.founder.quote}&rdquo;
           <footer className="mt-4 text-sm font-semibold text-navy">
             {site.founder.name}, {site.founder.title} ·{" "}
-            <a href={whatsappLink()} className="font-medium text-accent-700 hover:underline">Questions? WhatsApp {site.advisor.name}</a>
+            <ChatButton className="font-medium text-accent-700 hover:underline">Questions? Chat with {site.advisor.name}</ChatButton>
           </footer>
         </blockquote>
       </div>

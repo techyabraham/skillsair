@@ -37,7 +37,7 @@ interface LeadDetailsFormProps {
   extra?: Record<string, unknown>;
 }
 
-const SERVER_ERROR = `Something went wrong on our side. Your details are safe. Tap Continue again, or WhatsApp ${site.advisor.name} on ${site.whatsapp.display}.`;
+const SERVER_ERROR = `Something went wrong on our side. Your details are safe. Tap Continue again, or chat with ${site.advisor.name} (bottom right).`;
 
 /** First name, WhatsApp number and email, with optional consent. Saves the lead immediately. */
 export function LeadDetailsForm({

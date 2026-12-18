@@ -97,7 +97,7 @@ export function WelcomeChecklist() {
         )}
       </div>
       <p className="mt-6 text-sm text-neutral-600">
-        Questions? WhatsApp {site.advisor.name} on {site.whatsapp.display}, {site.advisor.hours}.
+        Questions? Chat with {site.advisor.name} any time (the chat button, bottom right).
       </p>
     </div>
   );

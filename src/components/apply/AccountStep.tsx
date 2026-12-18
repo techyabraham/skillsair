@@ -98,7 +98,7 @@ export function AccountStep() {
         setProfile({ firstName: lead.firstName, email: lead.email, phone: lead.phone, marketingConsent: lead.marketingConsent });
         if (!lead.email) setEditing((current) => ({ ...current, email: true }));
       })
-      .catch(() => setFormError(`We couldn't load your details. Refresh the page, or WhatsApp ${site.advisor.name} on ${site.whatsapp.display}.`));
+      .catch(() => setFormError(`We couldn't load your details. Refresh the page, or chat with ${site.advisor.name} (bottom right).`));
   }, [programme, router]);
 
   const submit = async (event: React.FormEvent) => {

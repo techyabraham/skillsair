@@ -8,7 +8,7 @@ import { guidedPlanOn } from "@/content/site";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/ui/Avatar";
 import { Logo } from "@/components/ui/Logo";
-import { WhatsAppTextLink } from "@/components/marketing/WhatsAppButton";
+import { ChatTextLink } from "@/components/support/ChatLink";
 
 export interface HeaderSchool {
   slug: string;
@@ -32,7 +32,7 @@ const ACCOUNT_LINKS = [
 
 interface HeaderProps {
   schools?: HeaderSchool[];
-  /** Checkout and payment pages: logo and a WhatsApp help link only (no distractions). */
+  /** Checkout and payment pages: logo and a "Need help?" chat link only (no distractions). */
   minimal?: boolean;
 }
 
@@ -83,7 +83,7 @@ export function Header({ schools = [], minimal = false }: HeaderProps) {
       <header className="sticky inset-x-0 top-0 z-40 border-b border-neutral-200 bg-white">
         <div className="container-wide flex h-16 items-center justify-between">
           <Logo variant="on-light" size="sm" />
-          <WhatsAppTextLink className="text-sm">Need help?</WhatsAppTextLink>
+          <ChatTextLink className="text-sm">Need help?</ChatTextLink>
         </div>
       </header>
     );

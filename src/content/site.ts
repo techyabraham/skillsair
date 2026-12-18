@@ -54,6 +54,12 @@ export const site = {
   legalName: "SKILLS AIR LIMITED",
   cacNumber: "RC 9272398",
   supportEmail: "hello@skillsair.com",
+  /**
+   * Where "Chat with Imisi" links go: "chat" opens the website support chat (answers 24/7);
+   * "whatsapp" sends people to WhatsApp instead. The WhatsApp details below stay for when the
+   * WhatsApp Cloud API inbox goes live.
+   */
+  contactChannel: "chat" as "chat" | "whatsapp",
   whatsapp: {
     display: "+234 818 212 6524",
     e164: "+2348182126524",

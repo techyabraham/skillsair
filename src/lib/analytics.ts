@@ -23,6 +23,7 @@ export type FunnelEvent =
   | "checkout_start"
   | "payment_success"
   | "whatsapp_click"
+  | "chat_open"
   | "quiz_complete"
   | "quiz_start"
   | "quiz_question_view"

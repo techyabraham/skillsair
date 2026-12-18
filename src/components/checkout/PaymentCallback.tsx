@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Spinner } from "@/components/ui/Spinner";
-import { site, whatsappLink } from "@/content/site";
+import { site } from "@/content/site";
+import { ChatButton } from "@/components/support/ChatLink";
 import { track } from "@/lib/analytics";
 
 /** Bank transfers can take a little while to reach Paystack: re-check this often, for this long. */
@@ -83,10 +84,10 @@ export function PaymentCallback() {
             <p className="mt-3 text-sm text-neutral-600">{error}</p>
             <p className="mt-3 text-sm text-neutral-700">
               If you were debited, your bank normally reverses it automatically. If it hasn&apos;t, send your reference
-              {reference ? <> <strong>{reference}</strong></> : null} to {site.advisor.name} on WhatsApp ({site.whatsapp.display}) and we&apos;ll resolve it within 24 hours.
+              {reference ? <> <strong>{reference}</strong></> : null} to {site.advisor.name} in the chat and we&apos;ll resolve it within 24 hours.
             </p>
             <div className="mt-6 flex flex-col items-center gap-3">
-              <a className="inline-flex min-h-12 items-center rounded-xl bg-[#075E54] px-5 font-semibold text-white" href={whatsappLink(`Hi ${site.advisor.name}, my SkillsAir payment didn't go through. Reference: ${reference}`)} target="_blank" rel="noopener noreferrer">Chat on WhatsApp</a>
+              <ChatButton className="inline-flex min-h-12 items-center rounded-xl bg-primary-800 px-5 font-semibold text-white hover:bg-primary-900" whatsappText={`Hi ${site.advisor.name}, my SkillsAir payment didn't go through. Reference: ${reference ?? ""}`} attributes={reference ? { payment_reference: reference } : undefined}>Chat with {site.advisor.name}</ChatButton>
               <Link className="text-primary-800 underline" href="/dashboard/orders">View your orders</Link>
             </div>
           </>
@@ -97,7 +98,7 @@ export function PaymentCallback() {
               Paystack hasn&apos;t received it yet. Transfers usually arrive within a few minutes. As soon as it does, your access starts and we&apos;ll email you a receipt; you don&apos;t need to pay again.
             </p>
             <p className="mt-3 text-sm text-neutral-700">
-              Still nothing after an hour? Send your reference{reference ? <> <strong>{reference}</strong></> : null} to {site.advisor.name} on WhatsApp ({site.whatsapp.display}).
+              Still nothing after an hour? Send your reference{reference ? <> <strong>{reference}</strong></> : null} to {site.advisor.name} in the chat.
             </p>
             <div className="mt-6 flex flex-col items-center gap-3">
               <Link className="inline-flex min-h-12 items-center rounded-xl bg-primary-800 px-5 font-semibold text-white" href="/dashboard">Go to my dashboard</Link>

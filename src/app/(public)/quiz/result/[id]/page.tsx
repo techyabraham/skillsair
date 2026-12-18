@@ -6,7 +6,7 @@ import { TRAIT_IDS, TRAIT_LABELS, careers, topTraits, type CareerId } from "@/co
 import { buildResultView, getPublishedProgrammes, getQuizResult, type CareerRow, type ResultView } from "@/lib/quiz-result";
 import { MatchRing, TraitRadar } from "@/components/quiz/result/charts";
 import { ShareResultButton, WaitlistJoinButton } from "@/components/quiz/result/ResultActions";
-import { WhatsAppTextLink } from "@/components/marketing/WhatsAppButton";
+import { ChatTextLink } from "@/components/support/ChatLink";
 import { LogoIcon } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
 import { site } from "@/content/site";
@@ -205,7 +205,7 @@ export default async function QuizResultPage({ params }: { params: { id: string 
         <h1 className="text-2xl font-heading font-bold text-neutral-900">We couldn&apos;t load your result just now</h1>
         <p className="mt-3 text-neutral-600">Your result is saved. Please refresh in a minute, or message us and we&apos;ll send it to you.</p>
         <div className="mt-6 flex justify-center">
-          <WhatsAppTextLink />
+          <ChatTextLink />
         </div>
       </div>
     );
@@ -331,7 +331,7 @@ export default async function QuizResultPage({ params }: { params: { id: string 
             </div>
           )}
           <div className="mt-5 flex flex-col items-center gap-3 sm:flex-row sm:justify-center sm:gap-6">
-            <WhatsAppTextLink className="min-h-12">Chat with {site.advisor.name} on WhatsApp</WhatsAppTextLink>
+            <ChatTextLink className="min-h-12">Chat with {site.advisor.name}</ChatTextLink>
             <Link href="/quiz?retake=1" className="min-h-12 py-3 text-sm font-medium text-neutral-600 underline underline-offset-2">
               Retake the quiz
             </Link>

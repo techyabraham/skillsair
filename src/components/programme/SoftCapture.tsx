@@ -78,7 +78,7 @@ export function SoftCapture({ programme, programmeTitle }: { programme: string; 
     }).catch(() => null);
     if (!response?.ok) {
       setStatus("idle");
-      setError(`Something went wrong on our side. WhatsApp ${site.advisor.name} on ${site.whatsapp.display} instead.`);
+      setError(`Something went wrong on our side. Chat with ${site.advisor.name} (bottom right) instead.`);
       return;
     }
     track("lead_captured", { source: "curriculum_request", programme });

@@ -9,22 +9,6 @@ export function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-/** Floating "Chat with Imisi" button for public pages (never inside /apply or checkout). */
-export function WhatsAppFloat() {
-  return (
-    <a
-      href={whatsappLink()}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="fixed bottom-20 right-4 z-30 flex min-h-12 items-center gap-2 rounded-full bg-[#075E54] px-4 py-3 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-[#054a42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#075E54] md:bottom-6"
-      aria-label={`Questions? Chat with ${site.advisor.name} on WhatsApp`}
-    >
-      <WhatsAppIcon className="h-5 w-5" />
-      <span className="hidden sm:inline">Questions? Chat with {site.advisor.name}</span>
-    </a>
-  );
-}
-
 export function WhatsAppTextLink({ className, children }: { className?: string; children?: React.ReactNode }) {
   return (
     <a

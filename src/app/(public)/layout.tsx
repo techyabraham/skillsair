@@ -2,7 +2,6 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { AnnouncementBar } from "@/components/marketing/AnnouncementBar";
 import { StickyMobileCTA } from "@/components/marketing/StickyMobileCTA";
-import { WhatsAppFloat } from "@/components/marketing/WhatsAppButton";
 import { getSchools, type SchoolSummary } from "@/lib/catalog";
 import { getScholarshipWindow } from "@/lib/scholarship";
 import { formatShortDate } from "@/lib/offer";
@@ -23,7 +22,6 @@ export default async function PublicLayout({ children }: { children: React.React
       <main id="main">{children}</main>
       <Footer />
       <StickyMobileCTA />
-      <WhatsAppFloat />
     </>
   );
 }

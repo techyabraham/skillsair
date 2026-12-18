@@ -263,3 +263,9 @@ video.cue-size-l::cue { font-size: 28px; }
     bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
   }
 }
+/* ...and above the sticky "Apply" bar on public pages while it is showing (phones only). */
+@media (max-width: 767px) {
+  html.sa-cta-bar .woot-widget-bubble {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom)) !important;
+  }
+}

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { EMAIL_ERROR, PHONE_ERROR, isValidEmail, normalizePhone } from "@/lib/phone";
+import { RescuePrompt } from "@/components/support/RescuePrompt";
+import { titleFromSlug } from "@/components/support/rescue";
 import { track } from "@/lib/analytics";
 import { site } from "@/content/site";
 import { cn } from "@/lib/utils";
@@ -153,6 +155,7 @@ export function AccountStep() {
 
   return (
     <div className="mx-auto max-w-xl px-4 py-8 md:py-12">
+      <RescuePrompt page="account" programme={titleFromSlug(programme)} firstName={profile?.firstName || null} />
       <h1 className="text-2xl font-heading font-bold text-neutral-900 md:text-3xl">Last step: create a password to lock in your seat</h1>
 
       {existingAccount ? (

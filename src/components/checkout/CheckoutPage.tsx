@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { useAuth } from "@/hooks/useAuth";
+import { RescuePrompt } from "@/components/support/RescuePrompt";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/utils";
@@ -59,6 +60,9 @@ interface CoursePlan {
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json());
 
+/** Set when we send them to Paystack; cleared when they come back here or reach the payment result. */
+export const PAYSTACK_LEFT_KEY = "sa_paystack_left";
+
 export function CheckoutPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const searchParams = useSearchParams();
@@ -71,6 +75,8 @@ export function CheckoutPage() {
   const [startMonth, setStartMonth] = useState("now");
   // A coupon code (arriving in the link or typed here). The backend decides whether it applies.
   const [couponCode, setCouponCode] = useState((searchParams.get("coupon") || "").trim().slice(0, 32));
+  // Imisi's "leaving?" card: shown at once when they come back from Paystack without paying, or an order fails.
+  const [rescueNow, setRescueNow] = useState<"payment_failed" | "back_from_payment" | null>(null);
 
   const courseSlug = searchParams.get("course");
   const certificateCourseSlug = searchParams.get("certificate");
@@ -155,6 +161,24 @@ export function CheckoutPage() {
         ? `Access Scholarship · closes ${formatShortDate(offer.closesAt)}`
         : "One-time programme fee";
 
+  // Back from the Paystack page without paying (the back button, or a reload of this page soon after).
+  useEffect(() => {
+    const check = (event?: PageTransitionEvent) => {
+      if (event?.persisted) setPlacing(false);
+      try {
+        const raw = window.sessionStorage.getItem(PAYSTACK_LEFT_KEY);
+        if (!raw) return;
+        window.sessionStorage.removeItem(PAYSTACK_LEFT_KEY);
+        if (Date.now() - Number(raw) < 2 * 60 * 60 * 1000) setRescueNow("back_from_payment");
+      } catch {
+        // Storage blocked: no card, nothing else changes.
+      }
+    };
+    check();
+    window.addEventListener("pageshow", check);
+    return () => window.removeEventListener("pageshow", check);
+  }, []);
+
   const onSubmit = async () => {
     if (!user) {
       window.location.assign(signInHref);
@@ -194,8 +218,14 @@ export function CheckoutPage() {
         throw new Error("Paystack did not return a payment link.");
       }
 
+      try {
+        window.sessionStorage.setItem(PAYSTACK_LEFT_KEY, String(Date.now()));
+      } catch {
+        // Storage blocked: fine.
+      }
       window.location.assign(data.authorizationUrl);
     } catch (err) {
+      setRescueNow("payment_failed");
       addToast({
         type: "error",
         title: "Order failed",
@@ -223,6 +253,9 @@ export function CheckoutPage() {
         <h1 className="text-2xl font-heading font-extrabold text-neutral-900 md:text-3xl">
           {isCertificateCheckout ? "Get your certificate" : "Secure your seat"}
         </h1>
+        {!isCertificateCheckout && (
+          <RescuePrompt page="checkout" programme={course?.title ?? null} immediate={rescueNow} idleMs={60_000} />
+        )}
         {user ? (
           <p className="mt-1 text-sm text-neutral-600">
             Paying as <span className="font-medium text-neutral-900">{user.displayName}</span> ({user.email})

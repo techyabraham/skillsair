@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Spinner } from "@/components/ui/Spinner";
 import { site } from "@/content/site";
 import { ChatButton } from "@/components/support/ChatLink";
+import { RescuePrompt } from "@/components/support/RescuePrompt";
 import { track } from "@/lib/analytics";
 
 /** Bank transfers can take a little while to reach Paystack: re-check this often, for this long. */
@@ -19,6 +20,15 @@ export function PaymentCallback() {
   const [error, setError] = useState("");
   const [waiting, setWaiting] = useState<"checking" | "transfer" | "slow">("checking");
   const reference = params.get("reference") || params.get("trxref") || "";
+
+  // They reached the payment result, so checkout shouldn't treat them as "back without paying".
+  useEffect(() => {
+    try {
+      window.sessionStorage.removeItem("sa_paystack_left");
+    } catch {
+      // Storage blocked: fine.
+    }
+  }, []);
 
   useEffect(() => {
     if (!reference) {
@@ -80,6 +90,7 @@ export function PaymentCallback() {
       <div className="max-w-md text-center">
         {error ? (
           <>
+            <RescuePrompt page="payment" immediate="payment_failed" />
             <h1 className="text-xl font-semibold text-neutral-900">Payment didn&apos;t go through</h1>
             <p className="mt-3 text-sm text-neutral-600">{error}</p>
             <p className="mt-3 text-sm text-neutral-700">

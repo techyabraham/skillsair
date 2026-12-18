@@ -10,6 +10,7 @@ import { GuaranteeBox } from "@/components/marketing/GuaranteeBox";
 import { RequirementsList } from "@/components/marketing/RequirementsList";
 import { FAQAccordion } from "@/components/marketing/FAQAccordion";
 import { ChatTextLink } from "@/components/support/ChatLink";
+import { RescuePrompt } from "@/components/support/RescuePrompt";
 import { TrackEvent } from "@/components/analytics/TrackEvent";
 import { WaitlistButton } from "@/components/apply/WaitlistButton";
 import { OfferCouponBox } from "@/components/apply/OfferCouponBox";
@@ -23,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 const laptopSupportOn = process.env.NEXT_PUBLIC_FEATURE_LAPTOP_SUPPORT !== "false";
 
-export default async function OfferPage({ searchParams }: { searchParams: { programme?: string; coupon?: string } }) {
+export default async function OfferPage({ searchParams }: { searchParams: { programme?: string; coupon?: string; imisi?: string } }) {
   const slug = typeof searchParams.programme === "string" ? searchParams.programme : "";
   if (!slug) redirect("/apply");
   // A coupon arrives as ?coupon=CODE (a shared link, or typed into the box below). The backend checks it.
@@ -221,6 +222,8 @@ export default async function OfferPage({ searchParams }: { searchParams: { prog
       <section className="mt-10">
         <FAQAccordion items={microFaq} />
       </section>
+
+      <RescuePrompt page="offer" programme={offer.programme} firstName={offer.firstName || null} greetFollowUp={searchParams.imisi === "1"} />
 
       {offer.windowOpen && !locked && closesShort && (
         <p className="mt-8 text-neutral-700">

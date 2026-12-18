@@ -13,8 +13,10 @@ export async function GET(req: NextRequest, { params }: { params: { code: string
   // A coupon in the link (?coupon=CODE) is passed on to the offer page, which asks the backend whether it applies.
   const coupon = req.nextUrl.searchParams.get("coupon")?.trim() ?? "";
   const couponQuery = /^[A-Za-z0-9_-]{4,32}$/.test(coupon) ? `&coupon=${encodeURIComponent(coupon)}` : "";
+  // "Chat with Imisi" links in follow-up emails add ?imisi=1: the offer page opens the chat with Imisi's greeting.
+  const imisiQuery = req.nextUrl.searchParams.get("imisi") === "1" ? "&imisi=1" : "";
   const destination = result.programme
-    ? `/apply/offer?programme=${encodeURIComponent(result.programme)}${couponQuery}`
+    ? `/apply/offer?programme=${encodeURIComponent(result.programme)}${couponQuery}${imisiQuery}`
     : "/apply";
   const response = NextResponse.redirect(siteUrl(destination, req));
   response.cookies.set(LEAD_COOKIE, result.leadToken, leadCookieOptions(process.env.NODE_ENV === "production"));

@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The support chat bubble (self-hosted Chatwoot). An AI assistant answers first and hands hard
- * cases to the team. Signed-in learners are identified with a server-signed identity, so the
+ * The support chat bubble (self-hosted Chatwoot): "Chat with Imisi". Imisi (the AI agent) answers
+ * first and hands hard cases to the team. It replaced the floating WhatsApp button. Signed-in learners are identified with a server-signed identity, so the
  * assistant can help with their own account. Nothing loads unless both public settings are set.
  *
  * Settings (build variables): NEXT_PUBLIC_CHATWOOT_URL, NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN.
@@ -52,7 +52,16 @@ export function SupportChat() {
     let cancelled = false;
     const load = () => {
       if (cancelled || document.getElementById("chatwoot-sdk")) return;
-      window.chatwootSettings = { position: "right", type: "standard", launcherTitle: "Chat with us", locale: "en" };
+      window.chatwootSettings = {
+        position: "right",
+        type: "standard",
+        launcherTitle: "Chat with Imisi",
+        locale: "en",
+        // Shown at the top of the chat window. The same line whether or not a team member is
+        // online: Imisi answers every message straight away.
+        availableMessage: "Questions? Chat with Imisi",
+        unavailableMessage: "Questions? Chat with Imisi",
+      };
       const script = document.createElement("script");
       script.id = "chatwoot-sdk";
       script.src = `${BASE_URL}/packs/js/sdk.js`;

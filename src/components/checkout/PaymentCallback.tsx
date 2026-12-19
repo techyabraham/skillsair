@@ -42,12 +42,17 @@ export function PaymentCallback() {
       .then(async (res) => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Payment verification failed.");
-        return data as { orderId?: number; paid?: boolean; status?: string; type?: string; amount?: number; courseSlug?: string };
+        return data as { orderId?: number; paid?: boolean; status?: string; type?: string; amount?: number; courseSlug?: string; conversion?: boolean };
       })
-      .then(({ orderId, paid, status, type, amount, courseSlug }) => {
+      .then(({ orderId, paid, status, type, amount, courseSlug, conversion }) => {
         if (cancelled) return;
         if (paid) {
-          track("payment_success", { value: amount ?? 0, currency: "NGN", type: type ?? "" });
+          // The reference is the event ID the backend's Conversions API uses, so Meta counts the enrolment once.
+          track(
+            "payment_success",
+            { value: amount ?? 0, currency: "NGN", type: type ?? "", conversion: conversion === true, programme: type === "certificate" ? undefined : courseSlug },
+            { eventId: reference },
+          );
           if (type === "course" || type === "subscription") {
             router.replace(`/dashboard/welcome?order=${orderId ?? ""}`);
             return;

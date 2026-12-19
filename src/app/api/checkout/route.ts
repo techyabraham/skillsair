@@ -1,4 +1,5 @@
 import { REF_COOKIE } from "@/lib/referral";
+import { CONSENT_COOKIE } from "@/lib/analytics";
 import { NextRequest, NextResponse } from "next/server";
 import { backendFetch, backendPayload, backendToken } from "@/lib/backend-api";
 
@@ -14,8 +15,34 @@ async function findCourse(req: NextRequest, slug: string): Promise<CourseRecord 
   return payload.docs?.[0] || null;
 }
 
+/**
+ * Meta ads measurement for a course or plan payment: the visitor's cookie choice and, only if they
+ * accepted measurement cookies, the Pixel cookies and browser details the backend's Conversions API
+ * sends with the enrolment (see the backend's meta-capi.ts). The backend re-checks every field.
+ */
+function adContext(req: NextRequest) {
+  const consent = req.cookies.get(CONSENT_COOKIE)?.value === "all";
+  if (!consent) return { consent: false };
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined;
+  return {
+    consent: true,
+    fbp: req.cookies.get("_fbp")?.value,
+    fbc: req.cookies.get("_fbc")?.value,
+    ip,
+    userAgent: req.headers.get("user-agent") || undefined,
+    sourceUrl: req.headers.get("referer") || undefined,
+  };
+}
+
 async function beginPayment(req: NextRequest, path: string, body: Record<string, unknown>, paymentMethod: string, replacesOrderId?: string) {
-  const paymentBody = { ...body, attribution: req.cookies.get(REF_COOKIE)?.value, paymentMethod, ...(replacesOrderId ? { replacesOrderId } : {}) };
+  const paymentBody = {
+    ...body,
+    attribution: req.cookies.get(REF_COOKIE)?.value,
+    paymentMethod,
+    ...(replacesOrderId ? { replacesOrderId } : {}),
+    // Certificates are bought by existing learners and are not an ad conversion.
+    ...(path === "payments/initiate" ? { adContext: adContext(req) } : {}),
+  };
   const response = await backendFetch(req, path, { method: "POST", body: JSON.stringify(paymentBody) });
   if (!response.ok) {
     const payload = await response.json().catch(() => null) as { error?: { message?: string } } | null;

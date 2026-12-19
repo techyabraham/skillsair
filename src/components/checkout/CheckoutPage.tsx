@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import useSWR from "swr";
 import { useAuth } from "@/hooks/useAuth";
 import { RescuePrompt } from "@/components/support/RescuePrompt";
+import { titleFromSlug } from "@/components/support/rescue";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { formatPrice } from "@/lib/utils";
@@ -254,7 +255,7 @@ export function CheckoutPage() {
           {isCertificateCheckout ? "Get your certificate" : "Secure your seat"}
         </h1>
         {!isCertificateCheckout && (
-          <RescuePrompt page="checkout" programme={course?.title ?? null} immediate={rescueNow} idleMs={60_000} />
+          <RescuePrompt page="checkout" programme={course?.title ?? titleFromSlug(courseSlug)} immediate={rescueNow} idleMs={60_000} />
         )}
         {user ? (
           <p className="mt-1 text-sm text-neutral-600">

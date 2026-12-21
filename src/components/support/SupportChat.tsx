@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { hidesTabBar } from "@/components/layout/LearnerTabBar";
+import { ImisiHome } from "@/components/support/ImisiHome";
 
 const BASE_URL = (process.env.NEXT_PUBLIC_CHATWOOT_URL ?? "").replace(/\/$/, "");
 const WEBSITE_TOKEN = process.env.NEXT_PUBLIC_CHATWOOT_WEBSITE_TOKEN ?? "";
@@ -115,5 +116,6 @@ export function SupportChat() {
     document.documentElement.classList.toggle("sa-chat-raised", raiseOn(pathname));
   }, [pathname]);
 
-  return null;
+  // Tapping the chat button opens Imisi's start screen (recent conversation, or start a new one).
+  return <ImisiHome enabled={ready && !hideOn(pathname)} />;
 }

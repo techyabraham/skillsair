@@ -19,6 +19,11 @@ export function openImisiChat(context?: { whatsappText?: string; attributes?: Re
   const chat = (window as unknown as { $chatwoot?: ChatApi }).$chatwoot;
   if (site.contactChannel === "chat" && chat) {
     if (context?.attributes) chat.setCustomAttributes?.(context.attributes);
+    // Imisi's start screen (recent conversation / start a new one) when it's on this page.
+    if (document.documentElement.dataset.imisiHome === "1" && !context?.attributes) {
+      window.dispatchEvent(new Event("imisi:open-home"));
+      return;
+    }
     chat.toggle("open");
     track("chat_open", {});
     return;

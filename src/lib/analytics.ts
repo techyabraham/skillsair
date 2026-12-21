@@ -24,6 +24,8 @@ export type FunnelEvent =
   | "payment_success"
   | "whatsapp_click"
   | "chat_open"
+  | "chat_continue"
+  | "chat_new"
   | "rescue_shown"
   | "rescue_reason"
   | "rescue_dismissed"

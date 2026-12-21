@@ -3,7 +3,7 @@ import { backendFetch, backendPayload, backendToken } from "@/lib/backend-api";
 
 interface VerifyResult {
   status: string;
-  order?: { id: number; type?: string; amount?: number; course?: number | { id?: number; slug?: string } | null };
+  order?: { id: number; type?: string; amount?: number; course?: number | { id?: number; slug?: string } | null; metadata?: { adConversion?: boolean } | null };
 }
 
 export async function GET(req: NextRequest) {
@@ -16,10 +16,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ paid: false, status: "error", message: body?.error?.message || "Payment verification failed." }, { status: response.status });
   }
   const result = await backendPayload<VerifyResult>(response);
+  // A first enrolment (marked by the backend's fulfilment): the page sends the Meta Pixel Purchase
+  // with the programme, deduplicated against the backend's Conversions API event.
+  const conversion = result.status === "success" && result.order?.metadata?.adConversion === true;
   // Certificate payments go straight on to the final exam intro, which needs the programme slug.
   let courseSlug: string | undefined;
   const course = result.order?.course;
-  if (result.status === "success" && result.order?.type === "certificate" && course) {
+  if (result.status === "success" && (result.order?.type === "certificate" || conversion) && course) {
     if (typeof course === "object" && course.slug) courseSlug = course.slug;
     else {
       const id = typeof course === "object" ? course.id : course;
@@ -36,5 +39,6 @@ export async function GET(req: NextRequest) {
     message: result.status === "success" ? undefined : "Payment is still pending. If you completed payment, refresh this page in a moment.",
     type: result.order?.type,
     amount: result.order?.amount,
+    conversion,
   });
 }

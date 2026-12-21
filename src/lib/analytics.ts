@@ -55,6 +55,7 @@ export type FunnelEvent =
   | "pwa_install_dismissed";
 
 const META_EVENTS: Partial<Record<FunnelEvent, string>> = {
+  view_programme: "ViewContent",
   lead_captured: "Lead",
   account_created: "CompleteRegistration",
   checkout_start: "InitiateCheckout",
@@ -62,6 +63,29 @@ const META_EVENTS: Partial<Record<FunnelEvent, string>> = {
 };
 
 type Params = Record<string, string | number | boolean | undefined>;
+
+export interface TrackOptions {
+  /** Meta deduplicates a browser and server event that share this ID (the order reference for Purchase). */
+  eventId?: string;
+}
+
+/**
+ * The parameters Meta gets, or null to send nothing to Meta. Purchase goes only for a first
+ * enrolment (the backend marks it `conversion`): never for certificates or monthly renewals, so ads
+ * optimise for new learners. The backend reports the same Purchase through the Conversions API.
+ */
+function metaParams(event: FunnelEvent, params: Params): Record<string, unknown> | null {
+  if (event === "view_programme") {
+    const programme = typeof params.programme === "string" ? params.programme : "";
+    return programme ? { content_ids: [programme], content_type: "product", content_name: programme } : {};
+  }
+  if (event === "payment_success") {
+    if (params.conversion !== true) return null;
+    const programme = typeof params.programme === "string" ? params.programme : "";
+    return { value: params.value, currency: params.currency, ...(programme ? { content_ids: [programme], content_type: "product" } : {}) };
+  }
+  return params;
+}
 
 declare global {
   interface Window {
@@ -82,12 +106,13 @@ export function writeConsent(choice: ConsentChoice): void {
   window.dispatchEvent(new CustomEvent("sa-consent", { detail: choice }));
 }
 
-export function track(event: FunnelEvent, params: Params = {}): void {
+export function track(event: FunnelEvent, params: Params = {}, options: TrackOptions = {}): void {
   if (typeof window === "undefined" || readConsent() !== "all") return;
   try {
     window.gtag?.("event", event, params);
     const metaEvent = META_EVENTS[event];
-    if (metaEvent) window.fbq?.("track", metaEvent, params);
+    const forMeta = metaEvent ? metaParams(event, params) : null;
+    if (metaEvent && forMeta) window.fbq?.("track", metaEvent, forMeta, options.eventId ? { eventID: options.eventId } : undefined);
   } catch {
     // Analytics must never break the page.
   }

@@ -46,10 +46,12 @@ function openNewestConversation() {
     if (opened) return;
     opened = true;
     window.removeEventListener("chatwoot:ready", open);
-    window.setTimeout(() => chat()?.toggle("open"), 300);
+    // The window goes straight into the conversation only if its messages have loaded by the time
+    // it opens; give them a moment after the reload.
+    window.setTimeout(() => chat()?.toggle("open"), 1800);
   };
   window.addEventListener("chatwoot:ready", open);
-  window.setTimeout(open, 4000);
+  window.setTimeout(open, 5000);
   frame.src = frame.src;
 }
 

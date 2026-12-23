@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/metadata";
 import { Section } from "@/components/marketing/Section";
@@ -32,7 +33,7 @@ export default function FaqPage() {
     <>
       <JsonLd data={structuredData} />
       <Section level={1}
-        title={<>Questions, answered straight</>} intro={<p>If yours isn&apos;t here, ask {site.advisor.name} in the chat. You&apos;ll get an answer straight away, day or night.</p>}>
+        title={<>Questions, answered straight</>} intro={<p>If yours isn&apos;t here, see the <Link href="/help" className="font-medium text-primary-800 underline">Help Center</Link> or ask {site.advisor.name} in the chat. You&apos;ll get an answer straight away, day or night.</p>}>
         <div className="max-w-3xl space-y-10">
           {GROUPS.map((group) => (
             <div key={group.title}>

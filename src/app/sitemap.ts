@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getSchools } from "@/lib/catalog";
 import { getGuides } from "@/lib/guides";
 import { SITE_URL, isStagingBuild } from "@/lib/seo/site";
+import { helpArticles } from "@/content/help/articles";
 
 export const revalidate = 3600;
 
@@ -20,18 +21,22 @@ const STATIC_PAGES: Array<{ path: string; updated: string }> = [
   { path: "/faq", updated: "2026-12-11" },
   { path: "/contact", updated: "2026-12-11" },
   { path: "/quiz", updated: "2026-12-11" },
-  { path: "/privacy", updated: "2026-12-11" },
-  { path: "/terms", updated: "2026-12-11" },
-  { path: "/refunds", updated: "2026-12-11" },
-  { path: "/cookies", updated: "2026-12-11" },
+  { path: "/help", updated: "2026-12-23" },
+  { path: "/privacy", updated: "2026-12-23" },
+  { path: "/terms", updated: "2026-12-23" },
+  { path: "/refunds", updated: "2026-12-23" },
+  { path: "/cookies", updated: "2026-12-23" },
   { path: "/laptop-rules", updated: "2026-12-11" },
 ];
+
+/** Help Center articles (src/content/help/articles.ts), each with its own updated date. */
+const HELP_PAGES = helpArticles.map((article) => ({ path: `/help/${article.slug}`, updated: article.updated }));
 
 const dateOf = (value: string | null | undefined) => (value && !Number.isNaN(Date.parse(value)) ? new Date(value) : null);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isStagingBuild) return [];
-  const entries: MetadataRoute.Sitemap = STATIC_PAGES.map((page) => ({ url: `${SITE_URL}${page.path || "/"}`, lastModified: new Date(page.updated) }));
+  const entries: MetadataRoute.Sitemap = [...STATIC_PAGES, ...HELP_PAGES].map((page) => ({ url: `${SITE_URL}${page.path || "/"}`, lastModified: new Date(page.updated) }));
 
   const [schools, guides] = await Promise.all([getSchools().catch(() => []), getGuides()]);
   const listed = new Set<string>();

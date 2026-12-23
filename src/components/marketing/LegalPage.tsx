@@ -3,6 +3,7 @@ import { getPublishedPage } from "@/lib/cms-pages";
 import { RichText } from "@/components/marketing/RichText";
 import { Prose } from "@/components/content/Prose";
 import { CookieSettingsButton } from "@/components/marketing/CookieSettingsButton";
+import { PageMenu, PageMenuFold } from "@/components/marketing/PageMenu";
 import { ChatButton } from "@/components/support/ChatLink";
 import { formatDate } from "@/lib/utils";
 import { site } from "@/content/site";
@@ -62,22 +63,12 @@ function ContactCard({ slug }: { slug: string }) {
 
 function BuiltIn({ doc }: { doc: LegalDoc }) {
   const updated = new Date(doc.updated).toLocaleDateString("en-NG", { day: "numeric", month: "long", year: "numeric" });
+  const menu = doc.sections.map((section) => ({ id: section.id, label: section.heading }));
   return (
     <Frame title={doc.title} updated={updated} intro={doc.intro} slug={doc.slug}>
-      <div className="container-wide grid gap-10 py-10 lg:grid-cols-[240px_1fr]">
+      <div className="container-wide grid gap-10 py-10 lg:grid-cols-[300px_1fr]">
         <aside className="hidden lg:block">
-          <nav aria-label="On this page" className="sticky top-24">
-            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">On this page</p>
-            <ol className="mt-3 space-y-2 border-l border-neutral-200 text-sm">
-              {doc.sections.map((section, index) => (
-                <li key={section.id}>
-                  <a href={`#${section.id}`} className="-ml-px block border-l-2 border-transparent pl-3 text-neutral-600 hover:border-primary-700 hover:text-primary-800">
-                    {index + 1}. {section.heading}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
+          <PageMenu items={menu} />
         </aside>
         <div className="min-w-0 max-w-3xl">
           <section aria-labelledby="short-version" className="rounded-2xl border border-primary-100 bg-primary-50 p-6">
@@ -93,14 +84,7 @@ function BuiltIn({ doc }: { doc: LegalDoc }) {
             <p className="mt-4 text-sm text-neutral-600">The full details below are what apply.</p>
           </section>
 
-          <details className="mt-6 rounded-2xl bg-white p-4 ring-1 ring-neutral-200 lg:hidden">
-            <summary className="cursor-pointer font-semibold text-neutral-900">On this page</summary>
-            <ol className="mt-3 space-y-2 text-sm">
-              {doc.sections.map((section, index) => (
-                <li key={section.id}><a href={`#${section.id}`} className="text-primary-800 underline-offset-2 hover:underline">{index + 1}. {section.heading}</a></li>
-              ))}
-            </ol>
-          </details>
+          <PageMenuFold items={menu} />
 
           {doc.sections.map((section, index) => (
             <section key={section.id} id={section.id} className="mt-10 scroll-mt-24">

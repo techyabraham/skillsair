@@ -20,6 +20,7 @@ const columns: Array<{ title: string; links: Array<{ label: string; href: string
     links: [
       { label: "About", href: "/about" },
       { label: "Outcomes", href: "/outcomes" },
+      { label: "Help Center", href: "/help" },
       { label: "FAQ", href: "/faq" },
       { label: "Contact", href: "/contact" },
       { label: "Become an Ambassador", href: "https://ambassador.skillsair.com/apply", external: true },

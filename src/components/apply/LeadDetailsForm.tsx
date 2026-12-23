@@ -14,6 +14,8 @@ export interface LeadDetails {
   message?: string;
   /** YYYY-MM-DD, asked on the Apply form only. */
   dateOfBirth?: string;
+  /** Asked on the Apply form only. */
+  gender?: "" | "male" | "female";
 }
 
 export interface LeadCaptureResult {
@@ -37,7 +39,7 @@ interface LeadDetailsFormProps {
   focusEmail?: boolean;
   /** Extra fields sent with the lead (the Career Match quiz sends its answer ids). */
   extra?: Record<string, unknown>;
-  /** Ask for date of birth (the Apply form). */
+  /** Ask for date of birth and gender (the Apply form). */
   withDateOfBirth?: boolean;
 }
 
@@ -100,6 +102,7 @@ export function LeadDetailsForm({
     marketingConsent: initial?.marketingConsent ?? false,
     message: initial?.message ?? "",
     dateOfBirth: initial?.dateOfBirth ?? "",
+    gender: initial?.gender ?? "",
   });
   const [dob, setDob] = useState<DobParts>(() => splitDob(initial?.dateOfBirth));
   const thisYear = new Date().getFullYear();
@@ -122,6 +125,7 @@ export function LeadDetailsForm({
     if (field === "phone") return normalizePhone(value) ? "" : PHONE_ERROR;
     if (field === "email") return isValidEmail(value) ? "" : EMAIL_ERROR;
     if (field === "message" && withMessage) return value.trim() ? "" : "Tell us a little about what you need.";
+    if (field === "gender" && withDateOfBirth) return value ? "" : "Choose Male or Female.";
     if (field === "dateOfBirth" && withDateOfBirth) {
       if (!dob.day || !dob.month || !dob.year) return DOB_REQUIRED;
       if (!value) return DOB_INVALID;
@@ -157,7 +161,7 @@ export function LeadDetailsForm({
       "firstName",
       "phone",
       "email",
-      ...(withDateOfBirth ? (["dateOfBirth"] as const) : []),
+      ...(withDateOfBirth ? (["dateOfBirth", "gender"] as const) : []),
       ...(withMessage ? (["message"] as const) : []),
     ];
     const nextErrors: Partial<Record<keyof LeadDetails, string>> = {};
@@ -168,7 +172,7 @@ export function LeadDetailsForm({
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       const first = Object.keys(nextErrors)[0];
-      document.getElementById(`${id}-${first === "dateOfBirth" ? "dob-day" : first}`)?.focus();
+      document.getElementById(`${id}-${first === "dateOfBirth" ? "dob-day" : first === "gender" ? "gender-male" : first}`)?.focus();
       return;
     }
     setSubmitting(true);
@@ -185,6 +189,7 @@ export function LeadDetailsForm({
           marketingConsentText: details.marketingConsent ? MARKETING_CONSENT_TEXT : undefined,
           message: withMessage ? details.message : undefined,
           dateOfBirth: withDateOfBirth ? details.dateOfBirth : undefined,
+          gender: withDateOfBirth ? details.gender : undefined,
           source,
           school,
           programme,
@@ -196,10 +201,11 @@ export function LeadDetailsForm({
       if (!response.ok) {
         if (result.fields?.phone) setErrors((current) => ({ ...current, phone: PHONE_ERROR }));
         if (result.fields?.dateOfBirth) setErrors((current) => ({ ...current, dateOfBirth: DOB_INVALID }));
+        if (result.fields?.gender) setErrors((current) => ({ ...current, gender: "Choose Male or Female." }));
         setFormError(
           response.status === 429
             ? "Too many attempts. Please wait a few minutes and try again."
-            : result.fields?.phone || result.fields?.dateOfBirth
+            : result.fields?.phone || result.fields?.dateOfBirth || result.fields?.gender
               ? ""
               : result.fields?.quiz
                 ? "Some quiz answers weren't recognised. Please retake the quiz."
@@ -355,6 +361,44 @@ export function LeadDetailsForm({
             Your age won&apos;t affect whether you qualify.
           </p>
           {errorText("dateOfBirth")}
+        </fieldset>
+      )}
+      {withDateOfBirth && (
+        <fieldset aria-describedby={errors.gender ? `${id}-gender-error` : undefined}>
+          <legend className="label">Gender</legend>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-invalid={Boolean(errors.gender)}>
+            {(["male", "female"] as const).map((value) => {
+              const checked = details.gender === value;
+              return (
+                <label
+                  key={value}
+                  htmlFor={`${id}-gender-${value}`}
+                  className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3 text-base font-medium transition-colors focus-within:ring-2 focus-within:ring-primary-800/30 ${
+                    checked
+                      ? "border-primary-800 bg-primary-50 text-primary-900"
+                      : errors.gender
+                        ? "border-error bg-white text-neutral-900"
+                        : "border-neutral-300 bg-white text-neutral-900"
+                  }`}
+                >
+                  <input
+                    id={`${id}-gender-${value}`}
+                    type="radio"
+                    name={`${id}-gender`}
+                    value={value}
+                    checked={checked}
+                    onChange={() => {
+                      update({ gender: value });
+                      if (errors.gender) setErrors((current) => ({ ...current, gender: "" }));
+                    }}
+                    className="h-5 w-5 accent-primary-800"
+                  />
+                  {value === "male" ? "Male" : "Female"}
+                </label>
+              );
+            })}
+          </div>
+          {errorText("gender")}
         </fieldset>
       )}
       {withMessage && (

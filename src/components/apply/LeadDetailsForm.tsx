@@ -12,6 +12,8 @@ export interface LeadDetails {
   email: string;
   marketingConsent: boolean;
   message?: string;
+  /** YYYY-MM-DD, asked on the Apply form only. */
+  dateOfBirth?: string;
 }
 
 export interface LeadCaptureResult {
@@ -35,6 +37,42 @@ interface LeadDetailsFormProps {
   focusEmail?: boolean;
   /** Extra fields sent with the lead (the Career Match quiz sends its answer ids). */
   extra?: Record<string, unknown>;
+  /** Ask for date of birth (the Apply form). */
+  withDateOfBirth?: boolean;
+}
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** Same range the backend accepts; ages outside it are almost always a wrong year. */
+const DOB_MIN_AGE = 10;
+const DOB_MAX_AGE = 100;
+const DOB_REQUIRED = "Tell us your date of birth.";
+const DOB_INVALID = "That date doesn't look right. Check the day, month and year.";
+
+interface DobParts {
+  day: string;
+  month: string;
+  year: string;
+}
+
+function splitDob(value?: string): DobParts {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? "");
+  return match ? { year: match[1], month: String(Number(match[2])), day: String(Number(match[3])) } : { day: "", month: "", year: "" };
+}
+
+/** YYYY-MM-DD for a real calendar date, or "" if the parts don't make one. */
+function joinDob(parts: DobParts): string {
+  const [year, month, day] = [Number(parts.year), Number(parts.month), Number(parts.day)];
+  if (!year || !month || !day) return "";
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return "";
+  return `${parts.year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function ageOn(dateOfBirth: string, today = new Date()): number {
+  const [year, month, day] = dateOfBirth.split("-").map(Number);
+  let age = today.getFullYear() - year;
+  if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age -= 1;
+  return age;
 }
 
 const SERVER_ERROR = `Something went wrong on our side. Your details are safe. Tap Continue again, or chat with ${site.advisor.name} (bottom right).`;
@@ -52,6 +90,7 @@ export function LeadDetailsForm({
   onChange,
   focusEmail = false,
   extra,
+  withDateOfBirth = false,
 }: LeadDetailsFormProps) {
   const id = useId();
   const [details, setDetails] = useState<LeadDetails>({
@@ -60,7 +99,11 @@ export function LeadDetailsForm({
     email: initial?.email ?? "",
     marketingConsent: initial?.marketingConsent ?? false,
     message: initial?.message ?? "",
+    dateOfBirth: initial?.dateOfBirth ?? "",
   });
+  const [dob, setDob] = useState<DobParts>(() => splitDob(initial?.dateOfBirth));
+  const thisYear = new Date().getFullYear();
+  const years = Array.from({ length: DOB_MAX_AGE - DOB_MIN_AGE + 1 }, (_, index) => String(thisYear - DOB_MIN_AGE - index));
   const [errors, setErrors] = useState<Partial<Record<keyof LeadDetails, string>>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -79,6 +122,12 @@ export function LeadDetailsForm({
     if (field === "phone") return normalizePhone(value) ? "" : PHONE_ERROR;
     if (field === "email") return isValidEmail(value) ? "" : EMAIL_ERROR;
     if (field === "message" && withMessage) return value.trim() ? "" : "Tell us a little about what you need.";
+    if (field === "dateOfBirth" && withDateOfBirth) {
+      if (!dob.day || !dob.month || !dob.year) return DOB_REQUIRED;
+      if (!value) return DOB_INVALID;
+      const age = ageOn(value);
+      return age >= DOB_MIN_AGE && age <= DOB_MAX_AGE ? "" : DOB_INVALID;
+    }
     return "";
   };
 
@@ -88,9 +137,29 @@ export function LeadDetailsForm({
     setErrors((current) => ({ ...current, [field]: validate(field, value) }));
   };
 
+  const updateDob = (patch: Partial<DobParts>) => {
+    const parts = { ...dob, ...patch };
+    setDob(parts);
+    update({ dateOfBirth: joinDob(parts) });
+    // Once all three are picked, check straight away; until then, clear any old message.
+    if (parts.day && parts.month && parts.year) {
+      const value = joinDob(parts);
+      const age = value ? ageOn(value) : -1;
+      setErrors((current) => ({ ...current, dateOfBirth: value && age >= DOB_MIN_AGE && age <= DOB_MAX_AGE ? "" : DOB_INVALID }));
+    } else if (errors.dateOfBirth) {
+      setErrors((current) => ({ ...current, dateOfBirth: "" }));
+    }
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    const fields: Array<keyof LeadDetails> = ["firstName", "phone", "email", ...(withMessage ? (["message"] as const) : [])];
+    const fields: Array<keyof LeadDetails> = [
+      "firstName",
+      "phone",
+      "email",
+      ...(withDateOfBirth ? (["dateOfBirth"] as const) : []),
+      ...(withMessage ? (["message"] as const) : []),
+    ];
     const nextErrors: Partial<Record<keyof LeadDetails, string>> = {};
     for (const field of fields) {
       const message = validate(field, String(details[field] ?? ""));
@@ -98,7 +167,8 @@ export function LeadDetailsForm({
     }
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
-      document.getElementById(`${id}-${Object.keys(nextErrors)[0]}`)?.focus();
+      const first = Object.keys(nextErrors)[0];
+      document.getElementById(`${id}-${first === "dateOfBirth" ? "dob-day" : first}`)?.focus();
       return;
     }
     setSubmitting(true);
@@ -114,6 +184,7 @@ export function LeadDetailsForm({
           marketingConsent: details.marketingConsent,
           marketingConsentText: details.marketingConsent ? MARKETING_CONSENT_TEXT : undefined,
           message: withMessage ? details.message : undefined,
+          dateOfBirth: withDateOfBirth ? details.dateOfBirth : undefined,
           source,
           school,
           programme,
@@ -124,10 +195,11 @@ export function LeadDetailsForm({
       const result = (await response.json().catch(() => ({}))) as Partial<LeadCaptureResult> & { message?: string; fields?: Record<string, string> };
       if (!response.ok) {
         if (result.fields?.phone) setErrors((current) => ({ ...current, phone: PHONE_ERROR }));
+        if (result.fields?.dateOfBirth) setErrors((current) => ({ ...current, dateOfBirth: DOB_INVALID }));
         setFormError(
           response.status === 429
             ? "Too many attempts. Please wait a few minutes and try again."
-            : result.fields?.phone
+            : result.fields?.phone || result.fields?.dateOfBirth
               ? ""
               : result.fields?.quiz
                 ? "Some quiz answers weren't recognised. Please retake the quiz."
@@ -234,6 +306,57 @@ export function LeadDetailsForm({
         )}
         {errorText("email")}
       </div>
+      {withDateOfBirth && (
+        <fieldset aria-describedby={`${id}-dob-help${errors.dateOfBirth ? ` ${id}-dateOfBirth-error` : ""}`}>
+          <legend className="label">Date of birth</legend>
+          <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2">
+            <select
+              id={`${id}-dob-day`}
+              aria-label="Day"
+              className={`${fieldClass("dateOfBirth")} ${dob.day ? "" : "text-neutral-400"}`}
+              autoComplete="bday-day"
+              value={dob.day}
+              onChange={(event) => updateDob({ day: event.target.value })}
+              aria-invalid={Boolean(errors.dateOfBirth)}
+            >
+              <option value="">Day</option>
+              {Array.from({ length: 31 }, (_, index) => String(index + 1)).map((day) => (
+                <option key={day} value={day} className="text-neutral-900">{day}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Month"
+              className={`${fieldClass("dateOfBirth")} ${dob.month ? "" : "text-neutral-400"}`}
+              autoComplete="bday-month"
+              value={dob.month}
+              onChange={(event) => updateDob({ month: event.target.value })}
+              aria-invalid={Boolean(errors.dateOfBirth)}
+            >
+              <option value="">Month</option>
+              {MONTHS.map((name, index) => (
+                <option key={name} value={String(index + 1)} className="text-neutral-900">{name}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Year"
+              className={`${fieldClass("dateOfBirth")} ${dob.year ? "" : "text-neutral-400"}`}
+              autoComplete="bday-year"
+              value={dob.year}
+              onChange={(event) => updateDob({ year: event.target.value })}
+              aria-invalid={Boolean(errors.dateOfBirth)}
+            >
+              <option value="">Year</option>
+              {years.map((year) => (
+                <option key={year} value={year} className="text-neutral-900">{year}</option>
+              ))}
+            </select>
+          </div>
+          <p id={`${id}-dob-help`} className="mt-1.5 text-sm text-neutral-500">
+            Your age won&apos;t affect whether you qualify. Learners of every age are welcome.
+          </p>
+          {errorText("dateOfBirth")}
+        </fieldset>
+      )}
       {withMessage && (
         <div>
           <label htmlFor={`${id}-message`} className="label">{messageLabel}</label>

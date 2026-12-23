@@ -492,6 +492,7 @@ export function ApplyFlow({ schools, initialSchool, initialProgramme, from = "" 
             <div className="mt-6">
               <LeadDetailsForm
                 source="apply"
+                withDateOfBirth
                 submitLabel="Continue →"
                 initial={{ ...accountDetails, ...state.details }}
                 focusEmail={changingEmail}

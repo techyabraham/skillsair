@@ -27,7 +27,7 @@ export default function HelpCenterPage() {
     <div className="bg-neutral-50">
       <section className="bg-primary-800 px-4 pb-16 pt-12 text-center text-white md:pt-16">
         <p className="text-sm font-semibold uppercase tracking-wider text-white/70">Help Center</p>
-        <h1 className="mt-2 font-heading text-[2rem] font-extrabold md:text-[2.75rem]">How can we help?</h1>
+        <h1 className="mt-2 font-heading text-[2rem] font-extrabold !text-white md:text-[2.75rem]">How can we help?</h1>
         <p className="mx-auto mt-2 max-w-xl text-white/85">Search the answers, or chat with {site.advisor.name}: it replies straight away, day or night.</p>
         <HelpSearch items={searchItems} />
       </section>

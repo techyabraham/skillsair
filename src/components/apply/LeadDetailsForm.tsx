@@ -352,7 +352,7 @@ export function LeadDetailsForm({
             </select>
           </div>
           <p id={`${id}-dob-help`} className="mt-1.5 text-sm text-neutral-500">
-            Your age won&apos;t affect whether you qualify. Learners of every age are welcome.
+            Your age won&apos;t affect whether you qualify.
           </p>
           {errorText("dateOfBirth")}
         </fieldset>

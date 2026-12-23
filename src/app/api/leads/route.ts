@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
       marketingConsentText: body.marketingConsent === true ? text(body.marketingConsentText, 1000) : undefined,
       message: text(body.message, 2000) || undefined,
       // Apply form only (YYYY-MM-DD); the backend checks it is a real date.
+      gender: source === "apply" && (body.gender === "male" || body.gender === "female") ? body.gender : undefined,
       dateOfBirth: source === "apply" && /^\d{4}-\d{2}-\d{2}$/.test(text(body.dateOfBirth, 10)) ? text(body.dateOfBirth, 10) : undefined,
       website: text(body.website, 200) || undefined,
       quiz: source === "quiz" ? quizPayload(body.quiz) : undefined,

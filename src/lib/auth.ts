@@ -3,6 +3,18 @@ import type { AuthUser } from "@/types/user";
 const USER_KEY = "sa_user";
 const LEGACY_TOKEN_KEYS = ["sa_token", "sa_token_expiry"];
 
+/**
+ * Readable marker the middleware sets while the httpOnly login cookies exist (it holds no
+ * secret). The browser checks it before asking the backend who is logged in.
+ */
+export const SIGNED_IN_COOKIE = "sa_signed_in";
+
+/** True if this browser may have a login session (the marker cookie is present). */
+export function maybeSignedIn(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split("; ").some((pair) => pair === `${SIGNED_IN_COOKIE}=1`);
+}
+
 export function clearLegacyAuthTokens(): void {
   if (typeof window === "undefined") return;
   for (const key of LEGACY_TOKEN_KEYS) {

@@ -71,7 +71,8 @@ interface BackendCourse {
 
 /** Published, non-bonus programmes by slug. Throws if the catalogue can't be loaded. */
 export async function getPublishedProgrammes(): Promise<Map<string, ProgrammeFacts>> {
-  const response = await fetch(backendUrl("courses?limit=500&depth=0&where[status][equals]=published"), {
+  const select = ["slug", "title", "isBonus", "phoneFriendly", "durationMonths", "weeklyHours"].map((field) => `select[${field}]=true`).join("&");
+  const response = await fetch(backendUrl(`courses?limit=500&depth=0&where[status][equals]=published&${select}`), {
     headers: { Accept: "application/json", "User-Agent": "SkillsAir-Frontend/1.0" },
     next: { revalidate: 300 },
   });

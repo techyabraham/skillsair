@@ -37,6 +37,11 @@ interface BackendCourse {
   categories?: Array<number | BackendCategory> | null;
 }
 
+/** Payload `select`: the backend returns (and loads) only these course fields. */
+export const COURSE_SUMMARY_SELECT = ["slug", "title", "shortDescription", "price", "phoneFriendly", "updatedAt", "categories"]
+  .map((field) => `select[${field}]=true`)
+  .join("&");
+
 async function backendList<T>(path: string): Promise<T[]> {
   const response = await fetch(backendUrl(path), {
     headers: { Accept: "application/json", "User-Agent": "SkillsAir-Frontend/1.0" },
@@ -61,7 +66,9 @@ export async function getSchools(): Promise<SchoolSummary[]> {
   // If the catalogue can't be loaded, still show the ten schools (without programmes).
   const [categories, courses] = await Promise.all([
     backendList<BackendCategory>("categories?limit=100&depth=0&sort=name").catch((): BackendCategory[] => []),
-    backendList<BackendCourse>("courses?limit=500&depth=1&where[status][equals]=published&sort=title").catch((): BackendCourse[] => []),
+    // Only the fields used here. The full course (description, curriculum, FAQs, past copy) is a slow
+    // query and can be too big for the 5-minute data cache (2 MB), which made every page wait on it.
+    backendList<BackendCourse>(`courses?limit=500&depth=0&where[status][equals]=published&sort=title&${COURSE_SUMMARY_SELECT}`).catch((): BackendCourse[] => []),
   ]);
 
   const programmesBySchool = new Map<number, ProgrammeSummary[]>();

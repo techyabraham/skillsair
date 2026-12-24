@@ -41,6 +41,13 @@ function schoolTitle(name: string): string {
 
 export const revalidate = 300;
 
+// No pages are built ahead of time; each one is built on its first visit and then served from
+// the cache (rebuilt in the background every 5 minutes). Without this, Next.js 14 rebuilt the
+// page on every single visit, despite `revalidate`.
+export function generateStaticParams() {
+  return [];
+}
+
 async function findSchool(slug: string) {
   const schools = await getSchools();
   return { school: schools.find((school) => school.slug === slug) ?? null, schools };

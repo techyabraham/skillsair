@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import {
   clearLegacyAuthTokens,
+  maybeSignedIn,
   removeAuthToken,
   getStoredUser,
   setStoredUser,
@@ -75,6 +76,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const persistent = Boolean(localStorage.getItem("sa_user"));
     const syncUser = async () => {
+      // Nobody is logged in in this browser: skip the backend round trips (most visitors).
+      if (!maybeSignedIn()) {
+        removeAuthToken();
+        setState({ user: null, isAuthenticated: false, isLoading: false, error: null });
+        return;
+      }
       try {
         let response = await fetch("/api/auth/me", { cache: "no-store" });
         if (response.status === 401) {

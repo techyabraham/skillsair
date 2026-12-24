@@ -28,6 +28,13 @@ import { firstThatFits } from "@/lib/seo/text";
 // Cached and refreshed every 5 minutes (ISR); enrolment state loads client-side.
 export const revalidate = 300;
 
+// No pages are built ahead of time; each one is built on its first visit and then served from
+// the cache (rebuilt in the background every 5 minutes). Without this, Next.js 14 rebuilt the
+// page on every single visit, despite `revalidate`.
+export function generateStaticParams() {
+  return [];
+}
+
 
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const result = await getProgramme(params.slug);

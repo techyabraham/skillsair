@@ -83,6 +83,8 @@ export function CheckoutPage() {
   const certificateCourseSlug = searchParams.get("certificate");
   // "Complete payment" from order history: the pending order this payment replaces.
   const replacesOrderId = searchParams.get("replaces");
+  // Arrived from a "Renew" button (banner, pop-up, menu, player, course card).
+  const renewing = searchParams.get("renew") === "1";
   const productSlug = certificateCourseSlug || courseSlug;
   const checkoutPath = `/checkout?${certificateCourseSlug ? `certificate=${encodeURIComponent(certificateCourseSlug)}` : `course=${encodeURIComponent(courseSlug || "")}`}`;
   const signInHref = `/login?next=${encodeURIComponent(checkoutPath)}`;
@@ -252,8 +254,13 @@ export function CheckoutPage() {
     <div className="min-h-screen bg-neutral-50 py-8 md:py-12">
       <div className="mx-auto max-w-5xl px-4">
         <h1 className="text-2xl font-heading font-extrabold text-neutral-900 md:text-3xl">
-          {isCertificateCheckout ? "Get your certificate" : "Secure your seat"}
+          {isCertificateCheckout ? "Get your certificate" : renewing || offer?.renewal ? "Renew your access" : "Secure your seat"}
         </h1>
+        {!isCertificateCheckout && offer?.renewal && scholarshipMonthly && (
+          <p className="mt-2 rounded-xl bg-success-light px-4 py-3 text-sm text-neutral-800">
+            You&apos;re renewing at <strong>{naira(offer.price)} a month</strong>, the same rate you enrolled at. Your progress is saved, and you can pick up where you stopped as soon as your payment is confirmed.
+          </p>
+        )}
         {!isCertificateCheckout && (
           <RescuePrompt page="checkout" programme={course?.title ?? titleFromSlug(courseSlug)} immediate={rescueNow} idleMs={60_000} />
         )}

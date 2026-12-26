@@ -8,6 +8,7 @@ import { guidedPlanOn } from "@/content/site";
 import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/ui/Avatar";
 import { Logo } from "@/components/ui/Logo";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
 
 const sidebarLinks = [
   {
@@ -78,6 +79,7 @@ const sidebarLinks = [
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { top: billingAction } = useBillingStatus();
 
   return (
     <aside className="w-64 bg-white border-r border-neutral-100 flex flex-col h-full">
@@ -99,6 +101,21 @@ export function DashboardSidebar() {
 
       {/* Nav */}
       <nav className="flex-1 py-4 px-3" aria-label="Dashboard navigation">
+        {billingAction && (
+          <a
+            href={billingAction.href}
+            className="mb-3 flex items-center gap-3 rounded-xl bg-accent-700 px-3 py-3 text-sm font-semibold text-white shadow-button-accent hover:bg-accent-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-800"
+          >
+            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white opacity-75" />
+              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-white" />
+            </span>
+            <span className="min-w-0">
+              <span className="block">{billingAction.menuLabel}</span>
+              <span className="block truncate text-xs font-normal text-white/80">{billingAction.programme}</span>
+            </span>
+          </a>
+        )}
         <ul className="space-y-0.5">
           {sidebarLinks.map((link) => {
             const isActive = pathname === link.href ||

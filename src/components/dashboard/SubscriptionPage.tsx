@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { formatDate, formatPrice } from "@/lib/utils";
 import type { Subscription } from "@/types/order";
 import { useStartNow } from "@/components/dashboard/StartNowBanner";
+import { RenewalList } from "@/components/billing/RenewalList";
 
 /** Month-by-month (transfer/OPay) plans: the paid month has ended (the learner is in the grace days). */
 const monthEnded = (subscription: Subscription) => Boolean(subscription.nextPaymentDate) && Date.parse(subscription.nextPaymentDate) <= Date.now();
@@ -57,6 +58,7 @@ export function SubscriptionPage() {
     <div className="p-6 md:p-10 max-w-3xl mx-auto">
       <h1 className="text-2xl font-heading font-bold text-neutral-900 mb-2">My Subscriptions</h1>
       <p className="text-sm text-neutral-500 mb-8">Each subscription gives access to its selected course only.</p>
+      <RenewalList className="mb-8" />
       {cardUnavailable && (
         <p role="alert" className="mb-6 rounded-xl border border-warning/40 bg-warning-light p-4 text-sm text-neutral-800">
           We couldn&apos;t open the card update page just now. Please try again in a few minutes, or chat with Imisi (bottom right) and we&apos;ll help.
@@ -163,8 +165,10 @@ export function SubscriptionPage() {
       ) : (
         <div className="text-center py-16 bg-white rounded-2xl border border-neutral-100">
           <div className="text-5xl mb-4" aria-hidden="true">💳</div>
-          <h2 className="text-lg font-semibold text-neutral-700 mb-2">No Active Subscriptions</h2>
-          <p className="text-sm text-neutral-500 mb-6">Choose a course to see its one-time and subscription payment options.</p>
+          <h2 className="text-lg font-semibold text-neutral-700 mb-2">No active subscriptions</h2>
+          <p className="text-sm text-neutral-500 mb-6">
+            {history.length ? "Your plan has ended. Use Renew below to carry on at the same rate you enrolled at." : "Choose a course to see its one-time and subscription payment options."}
+          </p>
           <Link href="/schools"><Button variant="accent" size="md">Browse Courses</Button></Link>
         </div>
       )}
@@ -174,9 +178,20 @@ export function SubscriptionPage() {
           <h2 className="text-sm font-semibold text-neutral-900 mb-4">Past subscriptions</h2>
           <ul className="divide-y divide-neutral-100">
             {history.map((subscription) => (
-              <li key={subscription.id} className="py-3 flex items-center justify-between gap-4 text-sm">
+              <li key={subscription.id} className="py-3 flex flex-wrap items-center justify-between gap-3 text-sm">
                 <span className="text-neutral-700">{subscription.planName}</span>
-                <span className="text-neutral-500 capitalize">{subscription.status}</span>
+                <span className="flex items-center gap-3">
+                  <span className="text-neutral-500 capitalize">{subscription.status}</span>
+                  {/* An ended plan always has a way back, at the learner's own rate. */}
+                  {!active.some((current) => current.planName === subscription.planName) && (
+                    <a
+                      href={`/billing/update-card?subscription=${subscription.id}`}
+                      className="inline-flex min-h-11 items-center rounded-xl bg-accent-700 px-4 text-sm font-semibold text-white hover:bg-accent-800"
+                    >
+                      Renew
+                    </a>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

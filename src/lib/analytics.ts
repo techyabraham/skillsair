@@ -14,6 +14,8 @@ export type FunnelEvent =
   | "view_school"
   | "view_programme"
   | "preview_lesson_play"
+  | "renewal_prompt_shown"
+  | "renewal_prompt_clicked"
   | "apply_start"
   | "apply_step_complete"
   | "lead_captured"

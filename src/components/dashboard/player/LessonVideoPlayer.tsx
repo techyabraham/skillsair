@@ -20,6 +20,8 @@ interface LessonVideoPlayerProps {
   onEnded?: () => void;
   /** Current position, for the transcript highlight. */
   onPosition?: (seconds: number) => void;
+  /** Called when the video can't be loaded (for example, access has ended), so the page can explain. */
+  onLoadError?: () => void;
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -49,9 +51,11 @@ function writeResume(lessonId: number, seconds: number | null) {
  * K or Space play/pause, J/L back/forward 10 s, C captions, F fullscreen.
  */
 export const LessonVideoPlayer = forwardRef<LessonVideoPlayerHandle, LessonVideoPlayerProps>(function LessonVideoPlayer(
-  { lessonId, src, title, captionsSrc, onTimeUpdate, onSeeking, onEnded, onPosition },
+  { lessonId, src, title, captionsSrc, onTimeUpdate, onSeeking, onEnded, onPosition, onLoadError },
   ref,
 ) {
+  const [loadFailed, setLoadFailed] = useState(false);
+  useEffect(() => setLoadFailed(false), [lessonId]);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSaved = useRef(0);
@@ -184,6 +188,10 @@ export const LessonVideoPlayer = forwardRef<LessonVideoPlayerHandle, LessonVideo
         }}
         onEnded={() => { setPlaying(false); writeResume(lessonId, null); onEnded?.(); }}
         onTimeUpdate={handleTimeUpdate}
+        onError={() => {
+          setLoadFailed(true);
+          onLoadError?.();
+        }}
         onSeeking={onSeeking}
         onLoadedMetadata={(event) => {
           setDuration(event.currentTarget.duration || 0);
@@ -193,6 +201,17 @@ export const LessonVideoPlayer = forwardRef<LessonVideoPlayerHandle, LessonVideo
       >
         {captionsSrc && <track kind="captions" srcLang="en" label="English" src={captionsSrc} default={captionsOn} />}
       </video>
+
+      {/* Never a silent black box: say what happened. (Ended access is handled by the page, which swaps the player out.) */}
+      {loadFailed && (
+        <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/90 p-6 text-center text-white">
+          <p className="font-semibold">This video didn&apos;t load.</p>
+          <p className="max-w-sm text-sm text-white/70">Check your connection and try again. If it keeps happening, chat with Imisi (bottom right).</p>
+          <button type="button" onClick={() => { setLoadFailed(false); videoRef.current?.load(); }} className="min-h-11 rounded-xl bg-white px-5 text-sm font-semibold text-neutral-900">
+            Try again
+          </button>
+        </div>
+      )}
 
       {showResume && (
         <div className="absolute left-3 top-3 flex items-center gap-2 rounded-xl bg-black/75 p-2 text-sm text-white">

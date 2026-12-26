@@ -9,6 +9,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { Avatar } from "@/components/ui/Avatar";
 import { Logo } from "@/components/ui/Logo";
 import { ChatTextLink } from "@/components/support/ChatLink";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
 
 export interface HeaderSchool {
   slug: string;
@@ -38,6 +39,7 @@ interface HeaderProps {
 
 export function Header({ schools = [], minimal = false }: HeaderProps) {
   const pathname = usePathname();
+  const { top: billingAction } = useBillingStatus();
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [schoolsOpen, setSchoolsOpen] = useState(false);
@@ -160,6 +162,11 @@ export function Header({ schools = [], minimal = false }: HeaderProps) {
                   </button>
                   {userMenuOpen && (
                     <div className="absolute right-0 top-full mt-2 w-56 rounded-2xl border border-neutral-100 bg-white py-2 shadow-modal">
+                      {billingAction && (
+                        <a href={billingAction.href} className="mx-2 mb-1 block rounded-xl bg-accent-700 px-3 py-2.5 text-sm font-semibold text-white hover:bg-accent-800">
+                          {billingAction.menuLabel}
+                        </a>
+                      )}
                       {ACCOUNT_LINKS.map((item) => (
                         <Link key={item.href} href={item.href} className="block px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50">
                           {item.label}
@@ -237,6 +244,11 @@ export function Header({ schools = [], minimal = false }: HeaderProps) {
             <div className="mt-4 space-y-1 border-t border-neutral-100 pt-4">
               {isAuthenticated ? (
                 <>
+                  {billingAction && (
+                    <a href={billingAction.href} className="flex min-h-11 items-center rounded-xl bg-accent-700 px-3 text-sm font-semibold text-white hover:bg-accent-800">
+                      {billingAction.menuLabel}: {billingAction.programme}
+                    </a>
+                  )}
                   {ACCOUNT_LINKS.map((item) => (
                     <Link key={item.href} href={item.href} className="flex min-h-11 items-center rounded-xl px-3 text-sm text-neutral-700 hover:bg-neutral-50">
                       {item.label}

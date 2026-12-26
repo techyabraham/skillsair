@@ -1,5 +1,7 @@
 "use client";
 
+import { useBillingStatus } from "@/hooks/useBillingStatus";
+import { actionForProgramme, programmeStatus } from "@/lib/billing-status";
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -123,6 +125,10 @@ function CourseCard({
   const isCompleted = course.progress === 100;
   const notStarted = course.progress === 0;
   const hasCertificate = Boolean(certificate);
+  const { status } = useBillingStatus();
+  const access = programmeStatus(status, course.slug);
+  const renewal = access && !isCompleted ? actionForProgramme(access) : null;
+  const accessEnded = access?.state === "expired";
 
   return (
     <div className="bg-white rounded-2xl border border-neutral-100 overflow-hidden hover:shadow-card-hover transition-all duration-300 flex flex-col">
@@ -164,6 +170,18 @@ function CourseCard({
         )}
 
         <div className="mt-auto pt-3 border-t border-neutral-100 space-y-2">
+          {/* Access ended, payment failed or month ending: renew right here. */}
+          {renewal && (
+            <div className={`rounded-xl p-3 text-xs ${accessEnded ? "bg-error-light text-neutral-900" : "bg-warning-light text-neutral-900"}`}>
+              <p className="font-semibold">{accessEnded ? "Your access has ended" : renewal.title}</p>
+              <a
+                href={renewal.href}
+                className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl bg-accent-700 px-4 text-sm font-semibold text-white hover:bg-accent-800"
+              >
+                {renewal.cta}
+              </a>
+            </div>
+          )}
           {/* Continue / Review row */}
           <div className="flex items-center justify-between">
             <span className="text-xs text-neutral-400">

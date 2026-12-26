@@ -1,5 +1,6 @@
 "use client";
 
+import { RenewalList } from "@/components/billing/RenewalList";
 import { ExamReadyCards } from "@/components/dashboard/ExamReadyCards";
 import { TodayPlans } from "@/components/dashboard/TodayPlans";
 import { ContinueCard } from "@/components/dashboard/ContinueCard";
@@ -70,6 +71,8 @@ export function DashboardOverview() {
   // lessons, programmes), the figures and shortcuts last. Wider screens keep the figures higher.
   return (
     <div className="flex flex-col p-4 sm:p-6 md:p-10 max-w-6xl mx-auto">
+      {/* Renewals and unfinished payments come first: nothing else on the page matters until they're sorted. */}
+      <RenewalList className="order-first mb-6" />
       {/* Paid certificates waiting for their final exam */}
       <div className="order-1 mb-6 empty:mb-0">
         <ExamReadyCards />

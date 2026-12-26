@@ -7,7 +7,8 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, BookOpen, CalendarCheck, UserRound } from "lucide-react";
+import { Award, BookOpen, CalendarCheck, CreditCard, UserRound } from "lucide-react";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
 import { guidedPlanOn } from "@/content/site";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export function TabBarSpacer() {
 
 export function LearnerTabBar() {
   const pathname = usePathname() ?? "";
+  const { top: billingAction } = useBillingStatus();
   if (hidesTabBar(pathname)) return null;
   return (
     <nav
@@ -42,7 +44,20 @@ export function LearnerTabBar() {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 backdrop-blur lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-4">
+      <ul className={cn("mx-auto grid max-w-lg", billingAction ? "grid-cols-5" : "grid-cols-4")}>
+        {/* While something needs paying for, a fifth tab that can't be missed: Renew / Pay. */}
+        {billingAction && (
+          <li>
+            <a
+              href={billingAction.href}
+              className="relative flex min-h-[3.5rem] flex-col items-center justify-center gap-0.5 bg-accent-700 text-xs font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white"
+            >
+              <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-white" aria-hidden="true" />
+              <CreditCard aria-hidden="true" className="size-[22px]" strokeWidth={2.2} />
+              {billingAction.kind === "pay" ? "Pay now" : "Renew"}
+            </a>
+          </li>
+        )}
         {TABS.map(({ href, label, icon: Icon, match }) => {
           const active = match(pathname);
           return (

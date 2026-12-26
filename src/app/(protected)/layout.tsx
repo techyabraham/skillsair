@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { AuthGuard } from "@/components/auth/AuthGuard";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { Header } from "@/components/layout/Header";
-import { PastDueBanner } from "@/components/dashboard/PastDueBanner";
+import { AccessBanner } from "@/components/billing/AccessBanner";
+import { RenewalPrompt } from "@/components/billing/RenewalPrompt";
 import { StartNowBanner } from "@/components/dashboard/StartNowBanner";
 import { LearnerTabBar, TabBarSpacer } from "@/components/layout/LearnerTabBar";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
@@ -16,7 +17,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
     <AuthGuard>
       <div className="min-h-screen bg-neutral-50 flex flex-col">
         <Header />
-        <PastDueBanner />
+        <AccessBanner />
         <StartNowBanner />
         <div className="flex flex-1">
           <div className="hidden lg:flex">
@@ -28,6 +29,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
           </main>
         </div>
         <InstallPrompt />
+        <RenewalPrompt />
         <LearnerTabBar />
       </div>
     </AuthGuard>

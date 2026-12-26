@@ -15,6 +15,9 @@ import useSWR from "swr";
 import type { CourseLesson } from "@/types/course";
 import Link from "next/link";
 import { LessonVideoPlayer, type LessonVideoPlayerHandle } from "@/components/dashboard/player/LessonVideoPlayer";
+import { AccessEndedPanel } from "@/components/billing/AccessEndedPanel";
+import { useBillingStatus } from "@/hooks/useBillingStatus";
+import { programmeStatus } from "@/lib/billing-status";
 import { TranscriptPanel } from "@/components/dashboard/player/TranscriptPanel";
 import { QuizRunner } from "@/components/assessment/QuizRunner";
 import { assessmentApi, lagosTime } from "@/lib/assessment-client";
@@ -42,6 +45,10 @@ export function CoursePlayer({ slug }: CoursePlayerProps) {
   const pendingSeek = useRef<number | null>(null);
   const lastVideoTime = useRef<{ lessonId: number; time: number } | null>(null);
   const playerRef = useRef<LessonVideoPlayerHandle>(null);
+  // Access to this programme has ended: the video area asks them to renew instead of showing a black box.
+  const { status: billingStatus, refresh: refreshBilling } = useBillingStatus();
+  const access = programmeStatus(billingStatus, slug);
+  const accessEnded = access?.state === "expired";
   const [position, setPosition] = useState(0);
   const [contentTab, setContentTab] = useState<"notes" | "transcript">("notes");
 
@@ -307,8 +314,10 @@ export function CoursePlayer({ slug }: CoursePlayerProps) {
         {/* Video + Content area */}
         <div className="flex-1 flex flex-col">
           {/* Video player */}
-          {!selectedQuiz && (activeLesson?.videoUrl || activeLesson?.type !== "text") && <div className="bg-black aspect-video w-full max-h-[calc(100vh-200px)] flex items-center justify-center">
-            {activeLesson?.videoUrl ? (
+          {!selectedQuiz && (accessEnded || activeLesson?.videoUrl || activeLesson?.type !== "text") && <div className="bg-black aspect-video w-full max-h-[calc(100vh-200px)] flex items-center justify-center">
+            {accessEnded && access ? (
+              <AccessEndedPanel programme={access} />
+            ) : activeLesson?.videoUrl ? (
               isEmbed(activeLesson.videoUrl) ? (
                 <iframe
                   key={activeLesson.id}
@@ -329,6 +338,7 @@ export function CoursePlayer({ slug }: CoursePlayerProps) {
                   onSeeking={() => { lastVideoTime.current = null; }}
                   onPosition={setPosition}
                   onEnded={() => { if (knowledgeCheck) setCheckForLesson(activeLesson.id); }}
+                  onLoadError={() => void refreshBilling()}
                 />
               )
             ) : (
@@ -372,7 +382,9 @@ export function CoursePlayer({ slug }: CoursePlayerProps) {
               Previous
             </Button>
 
-            {activeLesson && !completedLessons.has(activeLesson.id) ? (
+            {accessEnded ? (
+              <a href={access?.renewUrl} className="inline-flex min-h-9 items-center rounded-xl bg-accent-700 px-4 text-sm font-semibold text-white hover:bg-accent-800">Renew to continue</a>
+            ) : activeLesson && !completedLessons.has(activeLesson.id) ? (
               <Button
                 variant="success"
                 size="sm"

@@ -38,6 +38,8 @@ export interface Offer {
   /** "monthly" while the scholarship is open and its plan is set up; otherwise "once". */
   billing: "monthly" | "once";
   scholarshipPlanId: number | null;
+  /** A returning learner renewing at the price they enrolled at (their own earlier plan). */
+  renewal?: boolean;
   /** Which scholarship price this is: "legacy" ₦2,000 (a locked rate), "current" the fee the owner set (₦2,500 to start), or a "coupon" price. */
   tier?: "legacy" | "current" | "coupon" | null;
   /** What they pay each month on the scholarship plan, with VAT and the Paystack fee shown separately. */

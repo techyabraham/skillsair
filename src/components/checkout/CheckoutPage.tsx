@@ -141,7 +141,10 @@ export function CheckoutPage() {
   const fee = charge?.fee ?? 0;
   const total = isCertificateCheckout ? price : charge?.total ?? 0;
   // When they can start. Only monthly plans can start later; a one-time payment starts at once.
-  const startOptions = isSubscriptionCheckout ? offer?.startOptions ?? [] : [];
+  // Only first-time enrollees choose a start month. Someone renewing just carries on from today,
+  // so the question (and any later start date) never applies to them.
+  const isRenewal = renewing || Boolean(offer?.renewal);
+  const startOptions = isSubscriptionCheckout && !isRenewal ? offer?.startOptions ?? [] : [];
   const startChoice = startOptions.find((option) => option.id === startMonth) ?? startOptions[0];
   const startsLater = Boolean(startChoice?.startsAt);
   const canOfferCoupon = !isCertificateCheckout && Boolean(offer?.windowOpen) && offer?.priceLocked !== true && offer?.billing === "monthly";

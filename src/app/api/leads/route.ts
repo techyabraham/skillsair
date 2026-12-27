@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { backendFetch } from "@/lib/backend-api";
-import { ATTRIBUTION_COOKIE, LEAD_COOKIE, leadCookieOptions, parseAttribution } from "@/lib/lead-session";
+import { ATTRIBUTION_COOKIE, LEAD_COOKIE, leadCookieOptions, parseAttribution, readCameFrom } from "@/lib/lead-session";
 import { REF_COOKIE } from "@/lib/referral";
 
 interface LeadResult {
@@ -69,6 +69,7 @@ export async function POST(req: NextRequest) {
       website: text(body.website, 200) || undefined,
       quiz: source === "quiz" ? quizPayload(body.quiz) : undefined,
       ...attribution,
+      cameFrom: readCameFrom(req.cookies),
       // Ambassador referral link (sa_ref): the application counts for the ambassador. Kept until sign-up.
       ...(referral ? { attribution: referral } : {}),
     }),

@@ -6,6 +6,7 @@
 
 export const LEAD_COOKIE = "sa_lead";
 export const ATTRIBUTION_COOKIE = "sa_attr";
+export const LAST_VISIT_COOKIE = "sa_last";
 export const LEAD_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 export function leadCookieOptions(secure: boolean) {
@@ -45,6 +46,30 @@ export function parseAttribution(raw: string | undefined): Attribution {
   } catch {
     return {};
   }
+}
+
+interface Visit {
+  url?: string;
+  referrer?: string;
+  at?: string;
+}
+
+/** Where they came from: the first visit and the latest one, from sa_attr and sa_last. */
+export function readCameFrom(cookies: { get: (name: string) => { value: string } | undefined }): { first?: Visit; last?: Visit } | undefined {
+  const parse = (raw: string | undefined): Visit | undefined => {
+    if (!raw) return undefined;
+    try {
+      const value = JSON.parse(decodeURIComponent(raw)) as Record<string, unknown>;
+      const text = (input: unknown, max: number) => (typeof input === "string" && input ? input.slice(0, max) : undefined);
+      const visit = { url: text(value.url, 1500), referrer: text(value.referrer, 1000), at: text(value.at, 40) };
+      return visit.url || visit.referrer ? visit : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+  const first = parse(cookies.get(ATTRIBUTION_COOKIE)?.value);
+  const last = parse(cookies.get(LAST_VISIT_COOKIE)?.value);
+  return first || last ? { first, last } : undefined;
 }
 
 /** Only same-site paths are allowed as post-login/registration destinations. */

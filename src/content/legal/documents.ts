@@ -396,6 +396,7 @@ export const cookiePolicy: LegalDoc = {
 | sa_lead | Lets you come back to your personal offer | 30 days |
 | sa_consent | Remembers your cookie choice | 6 months |
 | sa_attr | Remembers where you first came from (an advert or link), kept with your application | 90 days |
+| sa_last | Remembers the most recent advert, link or site that brought you back, kept with your application, account and payment | 90 days |
 | sa_ref | Remembers the ambassador who referred you | Up to 30 days |
 | sa_vid | A random visitor number, used with sa_ref so referrals are counted once | 1 year |
 | sa_exp | Which version of a page you see when we test an improvement | 90 days |

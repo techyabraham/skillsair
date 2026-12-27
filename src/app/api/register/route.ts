@@ -1,7 +1,7 @@
 import { REF_COOKIE } from "@/lib/referral";
 import { NextRequest, NextResponse } from "next/server";
 import { backendAuthCookieOptions, backendFetch, backendPayload } from "@/lib/backend-api";
-import { LEAD_COOKIE } from "@/lib/lead-session";
+import { LEAD_COOKIE, readCameFrom } from "@/lib/lead-session";
 import { normalizePhone, PHONE_ERROR } from "@/lib/phone";
 
 interface BackendRegistration {
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
   try {
     const upstream = await backendFetch(req, "auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, password, firstName, lastName, phone: normalizedPhone, marketingConsent, marketingConsentText, leadToken, attribution: req.cookies.get(REF_COOKIE)?.value }),
+      body: JSON.stringify({ email, password, firstName, lastName, phone: normalizedPhone, marketingConsent, marketingConsentText, leadToken, attribution: req.cookies.get(REF_COOKIE)?.value, cameFrom: readCameFrom(req.cookies) }),
     });
     if (!upstream.ok) {
       const payload = await upstream.json().catch(() => null) as { error?: { message?: string; fields?: Record<string, string> } } | null;

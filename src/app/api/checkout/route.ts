@@ -1,5 +1,6 @@
 import { REF_COOKIE } from "@/lib/referral";
 import { CONSENT_COOKIE } from "@/lib/analytics";
+import { readCameFrom } from "@/lib/lead-session";
 import { NextRequest, NextResponse } from "next/server";
 import { backendFetch, backendPayload, backendToken } from "@/lib/backend-api";
 
@@ -41,7 +42,7 @@ async function beginPayment(req: NextRequest, path: string, body: Record<string,
     paymentMethod,
     ...(replacesOrderId ? { replacesOrderId } : {}),
     // Certificates are bought by existing learners and are not an ad conversion.
-    ...(path === "payments/initiate" ? { adContext: adContext(req) } : {}),
+    ...(path === "payments/initiate" ? { adContext: adContext(req), cameFrom: readCameFrom(req.cookies) } : {}),
   };
   const response = await backendFetch(req, path, { method: "POST", body: JSON.stringify(paymentBody) });
   if (!response.ok) {

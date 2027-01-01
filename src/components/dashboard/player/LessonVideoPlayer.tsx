@@ -55,7 +55,11 @@ export const LessonVideoPlayer = forwardRef<LessonVideoPlayerHandle, LessonVideo
   ref,
 ) {
   const [loadFailed, setLoadFailed] = useState(false);
-  useEffect(() => setLoadFailed(false), [lessonId]);
+  // Why the video didn't load, in the server's words (busy, too many requests, not open yet…).
+  const [failReason, setFailReason] = useState<string | null>(null);
+  // One quiet automatic retry per lesson, from where they were, before showing the message.
+  const autoRetried = useRef(false);
+  useEffect(() => { setLoadFailed(false); setFailReason(null); autoRetried.current = false; }, [lessonId]);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSaved = useRef(0);
@@ -189,7 +193,20 @@ export const LessonVideoPlayer = forwardRef<LessonVideoPlayerHandle, LessonVideo
         onEnded={() => { setPlaying(false); writeResume(lessonId, null); onEnded?.(); }}
         onTimeUpdate={handleTimeUpdate}
         onError={() => {
+          const video = videoRef.current;
+          const at = video?.currentTime ?? 0;
+          if (!autoRetried.current && video) {
+            autoRetried.current = true;
+            window.setTimeout(() => {
+              const v = videoRef.current;
+              if (!v) return;
+              v.load();
+              if (at > 0) v.currentTime = at;
+            }, 3000);
+            return;
+          }
           setLoadFailed(true);
+          void failureReason(src).then(setFailReason);
           onLoadError?.();
         }}
         onSeeking={onSeeking}
@@ -206,8 +223,8 @@ export const LessonVideoPlayer = forwardRef<LessonVideoPlayerHandle, LessonVideo
       {loadFailed && (
         <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/90 p-6 text-center text-white">
           <p className="font-semibold">This video didn&apos;t load.</p>
-          <p className="max-w-sm text-sm text-white/70">Check your connection and try again. If it keeps happening, chat with Imisi (bottom right).</p>
-          <button type="button" onClick={() => { setLoadFailed(false); videoRef.current?.load(); }} className="min-h-11 rounded-xl bg-white px-5 text-sm font-semibold text-neutral-900">
+          <p className="max-w-sm text-sm text-white/70">{failReason ?? "Check your connection and try again."} If it keeps happening, chat with Imisi (bottom right).</p>
+          <button type="button" onClick={() => { setLoadFailed(false); setFailReason(null); videoRef.current?.load(); }} className="min-h-11 rounded-xl bg-white px-5 text-sm font-semibold text-neutral-900">
             Try again
           </button>
         </div>
@@ -350,4 +367,18 @@ function ControlButton({ label, onClick, children }: { label: string; onClick: (
       </svg>
     </button>
   );
+}
+
+/** The server's reason a video failed (its JSON error message), asked for with a one-byte request. */
+async function failureReason(src: string): Promise<string | null> {
+  try {
+    const res = await fetch(src, { headers: { Range: "bytes=0-0" }, credentials: "same-origin", cache: "no-store" });
+    if (res.ok) return null;
+    const body = (await res.json().catch(() => null)) as { error?: { message?: string }; message?: string } | null;
+    const message = body?.error?.message ?? body?.message ?? null;
+    if (res.status === 429) return "You've played a lot of video in a short time. Wait a few minutes, then try again.";
+    return message && message.length < 200 ? message : null;
+  } catch {
+    return null;
+  }
 }

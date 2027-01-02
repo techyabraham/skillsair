@@ -8,6 +8,8 @@ interface BackendUser {
   lastName?: string;
   role?: string;
   avatar?: { url?: string } | number | null;
+  /** The all-access test account (backend src/lib/all-access.ts). */
+  allAccess?: boolean;
 }
 
 export async function GET(req: NextRequest) {
@@ -26,6 +28,7 @@ export async function GET(req: NextRequest) {
       email: user.email,
       avatar: { url: user.avatar && typeof user.avatar === "object" ? user.avatar.url || "" : "" },
       roles: { nodes: [{ name: user.role || "student" }] },
+      ...(user.allAccess === true ? { allAccess: true } : {}),
     },
   });
 }

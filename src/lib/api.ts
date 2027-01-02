@@ -66,9 +66,9 @@ export const tutorApi = {
     return apiFetch(`/api/learning/courses/${courseId}/enroll`, { method: "POST", body: JSON.stringify({}) });
   },
 
-  async getStudentProgress(studentId: number): Promise<EnrolledCourse[]> {
+  async getStudentProgress(studentId: number, allAccess = false): Promise<EnrolledCourse[]> {
     const base = typeof window !== "undefined" ? "" : (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000");
-    const res = await fetch(`${base}/api/students/${studentId}/courses`);
+    const res = await fetch(`${base}/api/students/${studentId}/courses${allAccess ? "?all=1" : ""}`);
     if (!res.ok) throw new Error("Failed to fetch enrolled courses");
     return res.json() as Promise<EnrolledCourse[]>;
   },

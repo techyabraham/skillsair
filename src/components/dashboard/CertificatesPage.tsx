@@ -115,6 +115,23 @@ export function CertificatesPage() {
         )}
       </section>
 
+      {/* The all-access test account: every programme's certificate, drawn as a preview (not issued). */}
+      {user?.allAccess && enrolledCourses.length > 0 && (
+        <section aria-labelledby="preview-title" className="mt-10">
+          <h2 id="preview-title" className="text-lg font-semibold text-neutral-900">Certificate previews</h2>
+          <p className="mt-1 text-sm text-neutral-500">Test account only. Each opens as a PDF marked TEST-PREVIEW. Nothing is issued or recorded, and the public certificate check won&apos;t find it.</p>
+          <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {enrolledCourses.map((course) => (
+              <li key={course.id}>
+                <a href={`/api/certificate-preview/${course.id}`} target="_blank" rel="noopener" className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white px-4 py-3 text-sm font-medium text-neutral-800 hover:border-accent-400">
+                  <span>{course.title}</span>
+                  <span className="shrink-0 text-accent-700">Preview</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

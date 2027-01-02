@@ -4,13 +4,16 @@ import useSWR from "swr";
 import { tutorApi } from "@/lib/api";
 import type { EnrolledCourse, Certificate } from "@/types/course";
 import type { StudentStats } from "@/types/user";
+import { useAuthContext } from "@/context/AuthContext";
 
 export function useEnrolledCourses(studentId: number | null) {
   // Guard: 0 is falsy in JS — explicitly check > 0 to avoid silently skipping the fetch
-  const key = studentId != null && studentId > 0 ? `/students/${studentId}/progress` : null;
+  // The all-access test account sees every programme as if enrolled (backend src/lib/all-access.ts).
+  const allAccess = useAuthContext().user?.allAccess === true;
+  const key = studentId != null && studentId > 0 ? `/students/${studentId}/progress${allAccess ? "?all=1" : ""}` : null;
   const { data, error, isLoading, mutate } = useSWR<EnrolledCourse[]>(
     key,
-    () => tutorApi.getStudentProgress(studentId!),
+    () => tutorApi.getStudentProgress(studentId!, allAccess),
     { revalidateOnFocus: false }
   );
   return { enrolledCourses: data ?? [], isLoading, error, refresh: mutate };

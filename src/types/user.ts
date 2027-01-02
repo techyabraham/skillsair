@@ -9,6 +9,8 @@ export interface User {
   bio?: string;
   timezone?: string;
   roles: string[];
+  /** The all-access test account: every programme, quiz and exam open, certificate previews. */
+  allAccess?: boolean;
   registeredAt: string;
   lastLogin?: string;
 }

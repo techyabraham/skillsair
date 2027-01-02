@@ -61,5 +61,35 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
         ...(enrollment.completedAt ? { completedAt: enrollment.completedAt } : {}),
       };
     });
+  // The all-access test account: every published programme it isn't enrolled in, listed as if it
+  // were (nothing is created; the backend opens the content). Checked with the backend first.
+  if (req.nextUrl.searchParams.get("all") === "1" && (await isAllAccess(req, params.id))) {
+    const have = new Set(courses.map((course) => course.id));
+    const catalogue = await backendFetch(req, `courses?${new URLSearchParams({ limit: "1000", depth: "2", "where[status][equals]": "published" })}`);
+    if (catalogue.ok) {
+      const list = await backendPayload<{ docs?: unknown[] }>(catalogue);
+      for (const doc of list.docs || []) {
+        const course = mapBackendCourse(doc);
+        if (!course.id || have.has(course.id)) continue;
+        const completedLessons = completedByCourse.get(course.id) || [];
+        const total = Number(course.totalLessons || 0);
+        courses.push({
+          ...course,
+          enrolledAt: "",
+          progress: total > 0 ? Math.min(100, Math.round((completedLessons.length / total) * 100)) : 0,
+          lastAccessed: "",
+          completedLessons,
+        });
+      }
+    }
+  }
   return NextResponse.json(courses);
+}
+
+async function isAllAccess(req: NextRequest, id: string): Promise<boolean> {
+  if (!/^\d+$/.test(id) || req.cookies.get("sa_user_id")?.value !== id) return false;
+  const response = await backendFetch(req, `users/${id}?depth=0`);
+  if (!response.ok) return false;
+  const user = await backendPayload<{ allAccess?: boolean }>(response).catch(() => null);
+  return user?.allAccess === true;
 }

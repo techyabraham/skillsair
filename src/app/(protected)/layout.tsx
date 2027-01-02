@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { AccessBanner } from "@/components/billing/AccessBanner";
 import { RenewalPrompt } from "@/components/billing/RenewalPrompt";
 import { StartNowBanner } from "@/components/dashboard/StartNowBanner";
+import { AllAccessBanner } from "@/components/dashboard/AllAccessBanner";
 import { LearnerTabBar, TabBarSpacer } from "@/components/layout/LearnerTabBar";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
@@ -17,6 +18,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
     <AuthGuard>
       <div className="min-h-screen bg-neutral-50 flex flex-col">
         <Header />
+        <AllAccessBanner />
         <AccessBanner />
         <StartNowBanner />
         <div className="flex flex-1">

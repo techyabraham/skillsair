@@ -570,7 +570,7 @@ export function CoursePlayer({ slug }: CoursePlayerProps) {
                 {finalExam && (
                   <section className="border-t border-neutral-100 p-4" aria-label="Final exam">
                     <h3 className="text-sm font-semibold text-neutral-900 mb-1">Final exam</h3>
-                    <p className="text-xs text-neutral-500 mb-2">{examStatus(finalExam)}</p>
+                    <p className="text-xs text-neutral-500 mb-2">{user?.allAccess && !finalExam.locked ? "Test account: open without finishing the programme or paying. Nothing is issued if you pass." : examStatus(finalExam)}</p>
                     {finalExam.locked !== "finish_programme" && (
                       <Link
                         href={finalExam.locked === "buy_certificate" ? `/checkout?certificate=${encodeURIComponent(slug)}` : finalExam.locked === "passed" ? "/dashboard/certificates" : `/dashboard/courses/${encodeURIComponent(slug)}/exam`}
@@ -579,6 +579,18 @@ export function CoursePlayer({ slug }: CoursePlayerProps) {
                         {finalExam.locked === "buy_certificate" ? "Get my certificate" : finalExam.locked === "passed" ? "See my certificate" : "Take your final exam"}
                       </Link>
                     )}
+                    {user?.allAccess && course?.id && (
+                      <a href={`/api/certificate-preview/${course.id}`} target="_blank" rel="noopener" className="ml-2 inline-flex min-h-10 items-center rounded-lg border border-neutral-300 px-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">
+                        Preview certificate
+                      </a>
+                    )}
+                  </section>
+                )}
+                {!finalExam && user?.allAccess && course?.id && (
+                  <section className="border-t border-neutral-100 p-4" aria-label="Certificate preview">
+                    <a href={`/api/certificate-preview/${course.id}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center rounded-lg border border-neutral-300 px-3 text-sm font-semibold text-neutral-800 hover:bg-neutral-50">
+                      Preview certificate
+                    </a>
                   </section>
                 )}
                 {quizzesLoadError && (

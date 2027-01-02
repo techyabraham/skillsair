@@ -4,7 +4,7 @@ import { backendAuthCookieOptions, backendFetch, backendPayload } from "@/lib/ba
 interface BackendLogin {
   authToken: string;
   refreshToken: string;
-  user: { id: number; email: string; firstName?: string; lastName?: string; role?: string };
+  user: { id: number; email: string; firstName?: string; lastName?: string; role?: string; allAccess?: boolean };
 }
 
 export async function POST(req: NextRequest) {
@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
         email: user.email,
         avatar: { url: "" },
         roles: { nodes: [{ name: user.role || "student" }] },
+        ...(user.allAccess === true ? { allAccess: true } : {}),
       },
     });
     const secure = process.env.NODE_ENV === "production";

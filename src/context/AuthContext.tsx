@@ -45,6 +45,7 @@ function toAuthUser(data: Record<string, unknown>): AuthUser {
     email?: string;
     avatar?: { url?: string };
     roles?: { nodes?: Array<{ name: string }> };
+    allAccess?: boolean;
   } | undefined;
 
   if (!user?.email) {
@@ -59,6 +60,7 @@ function toAuthUser(data: Record<string, unknown>): AuthUser {
     email: user.email,
     avatar: user.avatar?.url || "",
     roles: user.roles?.nodes?.map((r: { name: string }) => r.name) ?? [],
+    ...(user.allAccess === true ? { allAccess: true } : {}),
     registeredAt: new Date().toISOString(),
   };
 }
